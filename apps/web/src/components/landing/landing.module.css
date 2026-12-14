@@ -53,8 +53,11 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  /* clip, not hidden: hidden would stop the pinned scenes from sticking. */
-  overflow-x: clip;
+  /* No overflow clip here: ANY non-visible overflow on an ancestor of the
+     pinned scenes (even `clip`) stops `position: sticky` from sticking, which
+     left long stretches of black while scrolling the keep/revise/stop board.
+     Horizontal bleed from decoration is clipped locally, on elements that are
+     not ancestors of a sticky scene (see `.final`, `.hero-photo`). */
   isolation: isolate;
 }
 
@@ -682,7 +685,10 @@
   :global(html):has(.root),
   :global(body):has(.root) {
     height: auto;
-    overflow-y: auto;
+    /* visible, not auto: `overflow-y: auto` on body (an ancestor of the pinned
+       scenes) stops `position: sticky` from sticking on phones, which left the
+       keep/revise/stop board scrolling away into black. */
+    overflow-y: visible;
   }
 
   .header {

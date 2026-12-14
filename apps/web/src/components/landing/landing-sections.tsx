@@ -3,7 +3,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronDown, Pencil, Square, Quote, ExternalLink, Sparkles, Eye, Route, ShieldCheck, History, Hand } from "lucide-react";
+import { Check, ChevronDown, Pencil, Square, Quote, ExternalLink, Sparkles, Eye, Route, ShieldCheck, History, Hand, MessagesSquare, Share2, MessageCircleHeart } from "lucide-react";
 import { Logo } from "@/components/atom/logo";
 import { useScrollScenes, usePinnedStep, words } from "@/lib/motion/use-scroll-scenes";
 import s from "./sections.module.css";
@@ -39,7 +39,25 @@ export function LandingSections() {
 /* What ATOM is: the paragraph lights up word by word as you scroll.   */
 
 const aboutText =
-  "You talk to ATOM like you would to a friend who's good at getting things done. Behind that one conversation, ATOM splits your goal into tasks and hands them to a team of agents. You never have to manage them. You just keep talking.";
+  "You talk to ATOM the way you would to a friend who's good at getting things done. You just keep talking. ATOM does the rest.";
+
+const aboutFlow = [
+  {
+    icon: MessageCircleHeart,
+    title: "You talk",
+    text: "One conversation, in your own words. No forms, no settings, no managing anyone.",
+  },
+  {
+    icon: Share2,
+    title: "ATOM splits the work",
+    text: "Your goal becomes a plan of tasks, and each task goes to its own background agent.",
+  },
+  {
+    icon: MessagesSquare,
+    title: "You keep the thread",
+    text: "Agents work out of sight while you carry on. Findings come back as they're useful.",
+  },
+];
 
 function AboutSection() {
   const list = words(aboutText);
@@ -51,18 +69,30 @@ function AboutSection() {
           <h2>
             One companion. A <em>team</em> behind it.
           </h2>
+          <p data-scene="through" className={s.statement} style={v({ "--n": list.length })}>
+            {list.map((word, i) => (
+              <span key={i} style={v({ "--i": i })}>
+                {word}{" "}
+              </span>
+            ))}
+          </p>
         </div>
         <div data-scene="through" className={s["orbit-wrap"]}>
           <OrbitPicture />
         </div>
       </div>
-      <p data-scene="through" className={s.statement} style={v({ "--n": list.length })}>
-        {list.map((word, i) => (
-          <span key={i} style={v({ "--i": i })}>
-            {word}{" "}
-          </span>
+      <ol className={s.flow}>
+        {aboutFlow.map(({ icon: Icon, title, text }, i) => (
+          <li key={title} data-reveal className={`${s["flow-card"]} ${s.reveal} glass-panel`} style={v({ "--i": i })}>
+            <span className={s["flow-step"]}>{String(i + 1).padStart(2, "0")}</span>
+            <span className={s["flow-icon"]}>
+              <Icon aria-hidden="true" />
+            </span>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
         ))}
-      </p>
+      </ol>
     </section>
   );
 }

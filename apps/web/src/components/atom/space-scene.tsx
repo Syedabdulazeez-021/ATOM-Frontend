@@ -752,6 +752,15 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   resize();
   // The black hole's place can settle after fonts and pictures load.
   checkCalm();
+
+  /** Starts (or restarts) the animation if it should be running but isn't. */
+  function ensureRunning() {
+    if (isStill || document.hidden) return;
+    cancelAnimationFrame(frame);
+    last = performance.now();
+    frame = requestAnimationFrame(loop);
+  }
+
   const settle = setInterval(() => {
     findHole();
     checkCalm();
@@ -761,9 +770,28 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   if (isStill) draw(performance.now());
   else frame = requestAnimationFrame(loop);
 
+  // Reaching this page by a client-side route change can paint the canvas a
+  // frame before the layout has settled, which left the scene blank until a
+  // manual refresh. Re-measure and make sure the loop is alive a few times just
+  // after mount, and once the window's own load finishes.
+  const kicks = [50, 200, 600, 1200].map((ms) =>
+    window.setTimeout(() => {
+      resize();
+      ensureRunning();
+      if (isStill) draw(performance.now());
+    }, ms),
+  );
+  const onLoad = () => {
+    resize();
+    ensureRunning();
+  };
+  if (document.readyState !== "complete") window.addEventListener("load", onLoad, { once: true });
+
   return () => {
     cancelAnimationFrame(frame);
     clearInterval(settle);
+    kicks.forEach((id) => clearTimeout(id));
+    window.removeEventListener("load", onLoad);
     window.removeEventListener("resize", resize);
     document.removeEventListener("visibilitychange", onVisibility);
   };

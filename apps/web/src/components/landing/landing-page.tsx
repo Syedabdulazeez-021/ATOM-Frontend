@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/atom/logo";
 import { LandingSections } from "./landing-sections";
+import { HeroWave } from "./hero-wave";
 import s from "./landing.module.css";
 
 /** The original, used only when the copies in `public/landing` are missing. */
@@ -101,6 +102,7 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
 
       <div className={s["hero-photo"]} aria-hidden="true">
         <HeroVideo />
+        <HeroWave />
       </div>
       <div className={s["scroll-shade"]} aria-hidden="true" />
 
