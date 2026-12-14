@@ -27,6 +27,7 @@ const cx = (...names: (string | undefined | false)[]) => names.filter(Boolean).j
 export function LandingPage({ fontClasses }: { fontClasses: string }) {
   const root = useRef<HTMLDivElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isPastHero, setIsPastHero] = useState(false);
 
   // Each part stays put once it has come in. If animations don't run at all,
   // show everything at once, so the page is never empty.
@@ -54,6 +55,7 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
       frame = 0;
       const dim = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.9)));
       root.current?.style.setProperty("--dim", dim.toFixed(3));
+      setIsPastHero(window.scrollY > window.innerHeight * 0.85);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -139,6 +141,22 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
           </div>
         </header>
 
+        <div className={cx(s["float-bar"], "glass-panel", isPastHero && s["float-on"])} aria-hidden={!isPastHero}>
+          <a href="#top" className={s["float-logo"]} tabIndex={isPastHero ? 0 : -1} aria-label="ATOM, back to top">
+            <Logo className="gap-[0.42em] text-[15px]" />
+          </a>
+          <nav aria-label="Sections" className={s["float-nav"]}>
+            {navLinks.map(({ label, href }) => (
+              <a key={href} href={href} tabIndex={isPastHero ? 0 : -1}>
+                {label}
+              </a>
+            ))}
+          </nav>
+          <Link href="/sign-up" className={cx(s.btn, s["btn-solid"])} tabIndex={isPastHero ? 0 : -1}>
+            Get started
+          </Link>
+        </div>
+
         <main id="top" className={s.hero}>
           <div className={s["hero-copy"]}>
             <div className={cx(s["hero-logo"], s.appear, s["appear--scale"])} style={delay("0.08s")}>
@@ -156,7 +174,7 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
 
             <div className={s["hero-actions"]}>
               <Link
-                href="/sign-in"
+                href="/sign-up"
                 className={cx(s.btn, s["btn-solid"], s.appear, s["appear--btn"])}
                 style={delay("0.96s")}
               >
@@ -254,7 +272,7 @@ function HeroVideo() {
           onCanPlay={() => void video.current?.play().catch(() => {})}
           onPlaying={() => setIsPlaying(true)}
         >
-          <source src="/landing/hero-phone.webm" type="video/webm" media="(max-width: 900px)" />
+          {/* Phones use the same wide video as computers; CSS fits it to tall screens. */}
           {/* H.264 first on computers: every browser and graphics card plays it.
               The original (hero.mp4) is HEVC, which some browsers can't play, so
               it showed only the still picture. */}

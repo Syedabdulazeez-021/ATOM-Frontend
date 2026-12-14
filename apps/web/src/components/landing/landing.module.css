@@ -53,7 +53,8 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden would stop the pinned scenes from sticking. */
+  overflow-x: clip;
   isolation: isolate;
 }
 
@@ -805,5 +806,127 @@
     top: 100%;
     left: 0;
     right: 0;
+  }
+}
+
+/* ---------- As the page scrolls: the first screen sinks back ---------- */
+
+/* The words drift up, fade and soften; the video grows a little and dims. */
+.hero-copy {
+  transform: translateY(calc(var(--dim, 0) * -70px)) scale(calc(1 - var(--dim, 0) * 0.06));
+  opacity: calc(1 - var(--dim, 0) * 1.15);
+  filter: blur(calc(var(--dim, 0) * 6px));
+  will-change: transform, opacity;
+}
+
+.stats {
+  opacity: calc(1 - var(--dim, 0) * 1.6);
+}
+
+.video,
+.poster {
+  scale: calc(1 + var(--dim, 0) * 0.08);
+}
+
+/* ---------- The glass bar that appears after the first screen ---------- */
+
+.float-bar {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 7px 7px 7px 18px;
+  border-radius: 16px;
+  translate: -50% calc(-100% - 24px);
+  opacity: 0;
+  transition:
+    translate 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.float-on {
+  translate: -50% 0;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.float-logo {
+  display: inline-flex;
+  color: #ffffff;
+}
+
+.float-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.float-nav a {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  color: #bdbdbd;
+  transition:
+    color 0.25s ease,
+    background 0.25s ease;
+}
+
+.float-nav a:hover,
+.float-nav a:focus-visible {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.float-bar .btn {
+  height: 36px;
+  border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  .float-nav {
+    display: none;
+  }
+  .float-bar {
+    width: calc(100% - 24px);
+    justify-content: space-between;
+    top: max(10px, env(safe-area-inset-top));
+  }
+}
+
+/* ---------- Phones and other tall screens: show the whole wave ----------
+   The video is wide (16:9). Filling a tall phone screen with it ("cover")
+   kept only a thin slice from its middle, so the wave looked like a blob.
+   Here the video keeps its shape: it is wider than the screen, sits in the
+   upper middle, and fades out at the top and bottom into the black. */
+@media (max-aspect-ratio: 1/1) {
+  .poster,
+  .video {
+    inset: auto;
+    left: 50%;
+    top: 40%;
+    width: 210vw;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    translate: -50% -50%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  }
+  .poster {
+    background-size: cover;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy,
+  .stats {
+    transform: none;
+    filter: none;
+  }
+  .float-bar {
+    transition: none;
   }
 }

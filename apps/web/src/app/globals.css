@@ -216,3 +216,76 @@
     scrollbar-color: var(--secondary) transparent;
   }
 }
+
+/* Apple-style glass: a frosted, slightly lit surface with a bright top edge.
+   `glass-panel` is a plain class so CSS modules can use it too. */
+.glass-panel {
+  position: relative;
+  background:
+    linear-gradient(155deg, oklch(1 0 0 / 9%), oklch(1 0 0 / 2.5%) 38%, oklch(1 0 0 / 4%) 100%),
+    oklch(0.12 0 0 / 45%);
+  border: 1px solid oklch(1 0 0 / 11%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 14%),
+    inset 0 -1px 0 oklch(0 0 0 / 35%),
+    0 24px 60px -28px oklch(0 0 0 / 90%);
+}
+
+/* A thin highlight that runs along the top edge, like light on curved glass. */
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(160deg, oklch(1 0 0 / 32%), transparent 32%, transparent 70%, oklch(1 0 0 / 10%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@utility glass {
+  background:
+    linear-gradient(155deg, oklch(1 0 0 / 8%), oklch(1 0 0 / 2%) 40%, oklch(1 0 0 / 4%)),
+    oklch(0.12 0 0 / 50%);
+  border-color: oklch(1 0 0 / 11%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 12%),
+    0 18px 50px -24px oklch(0 0 0 / 85%);
+}
+
+/* For browsers that can't blur what's behind: a solid, dark surface instead. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel {
+    background: oklch(0.14 0 0 / 96%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+
+@utility animate-rise {
+  animation: rise-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
