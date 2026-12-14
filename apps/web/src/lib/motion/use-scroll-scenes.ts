@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { prefersLessMotion } from "@/lib/preferences";
 
 /**
  * Scroll-driven motion without a library.
@@ -27,7 +28,7 @@ export function useScrollScenes(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const host = root.current;
     if (!host) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced = { matches: prefersLessMotion() };
     const scenes = [...host.querySelectorAll<HTMLElement>("[data-scene]")];
     const reveals = [...host.querySelectorAll<HTMLElement>("[data-reveal]")];
 
@@ -121,7 +122,7 @@ export function usePinnedStep(scene: RefObject<HTMLElement | null>, count: numbe
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const room = el.offsetHeight - window.innerHeight;
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const smooth = !prefersLessMotion();
     window.scrollTo({ top: top + (room * (index + 0.5)) / count, behavior: smooth ? "smooth" : "auto" });
   }
 

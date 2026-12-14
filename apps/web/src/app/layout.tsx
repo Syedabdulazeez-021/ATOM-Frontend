@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Michroma } from "next/font/google";
 import { LogoGradient } from "@/components/atom/logo";
 import { Starfield } from "@/components/atom/starfield";
+import { Toaster } from "@/components/ui/toaster";
+import { Preferences } from "@/components/atom/preferences";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,8 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <LogoGradient />
+        <Preferences />
         <Starfield />
-        {children}
+        <Toaster>{children}</Toaster>
       </body>
     </html>
   );

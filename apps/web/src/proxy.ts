@@ -38,13 +38,14 @@ export async function proxy(request: NextRequest) {
 function route(request: NextRequest, response: NextResponse, isSignedIn: boolean) {
   const { pathname, search, searchParams } = request.nextUrl;
 
-  if (pathname === "/sign-in") {
+  // Pages only for people who aren't signed in yet.
+  if (pathname === "/sign-in" || pathname === "/sign-up") {
     if (!isSignedIn) return response;
     return NextResponse.redirect(new URL(safeNextPath(searchParams.get("next")), request.url));
   }
   // Everyone starts on the landing page, signed in or not. Its buttons lead on
   // to sign-in, which sends signed-in users straight to their chats.
-  if (pathname === "/") return response;
+  if (pathname === "/" || OPEN_TO_ALL.has(pathname)) return response;
   if (isSignedIn) return response;
 
   // Come back to this page after signing in.
@@ -53,4 +54,19 @@ function route(request: NextRequest, response: NextResponse, isSignedIn: boolean
   return NextResponse.redirect(signIn);
 }
 
-export const config = { matcher: ["/", "/c/:path*", "/sign-in"] };
+/** Account help works whether or not someone is signed in. */
+const OPEN_TO_ALL = new Set(["/verify-email", "/forgot-password", "/reset-password", "/recover"]);
+
+export const config = {
+  matcher: [
+    "/",
+    "/c/:path*",
+    "/settings/:path*",
+    "/sign-in",
+    "/sign-up",
+    "/verify-email",
+    "/forgot-password",
+    "/reset-password",
+    "/recover",
+  ],
+};

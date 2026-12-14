@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { flare } from "@/lib/space";
+import { prefersLessMotion } from "@/lib/preferences";
 
 /**
  * Deep space behind the sign-in page, drawn on one canvas: three layers of
@@ -32,6 +33,7 @@ export function SpaceScene() {
       <canvas
         ref={canvas}
         aria-hidden="true"
+        data-space-layer
         className="pointer-events-none fixed inset-0 -z-[5] size-full"
       />
       {/* Rocks being swallowed are drawn in front of the black hole, so you can
@@ -39,6 +41,7 @@ export function SpaceScene() {
       <canvas
         ref={front}
         aria-hidden="true"
+        data-space-layer
         className="pointer-events-none fixed top-0 left-0 z-[1]"
       />
     </>
@@ -96,7 +99,7 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   const fx = frontContext;
   /** The canvas `drawRock` draws on. */
   let pen = ctx;
-  const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isStill = prefersLessMotion();
   const isSmall = window.matchMedia("(max-width: 640px)").matches;
   const amount = isSmall ? 0.45 : 1;
   const random = seeded(7);
