@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, Copy, Paperclip, Square, Volume2 } from "lucide-react";
+import { Check, Copy, Paperclip } from "lucide-react";
 import type { Finding, Message } from "@atom/contracts";
 import { BlackHole } from "@/components/atom/black-hole";
 import { ChangeCard } from "@/components/atom/change-card";
@@ -334,7 +334,6 @@ function ChatBubble({ message, isComplete }: { message: Message; isComplete: boo
       {!fromUser && isComplete && (
         <div className="mt-1 -ml-2.5 flex self-start">
           <CopyButton text={message.text} />
-          <ListenButton text={message.text} />
         </div>
       )}
     </li>
@@ -365,52 +364,6 @@ function CopyButton({ text }: { text: string }) {
       <span aria-live="polite">
         {result === "copied" ? "Copied" : result === "failed" ? "Couldn\u2019t copy" : "Copy"}
       </span>
-    </Button>
-  );
-}
-
-/** Reads the reply aloud with the computer's own voice. */
-function ListenButton({ text }: { text: string }) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const speech = useRef<SpeechSynthesisUtterance | null>(null);
-
-  function stop() {
-    if (!speech.current) return;
-    speech.current = null;
-    setIsPlaying(false);
-    window.speechSynthesis.cancel();
-  }
-
-  // Be quiet after leaving the page.
-  useEffect(() => stop, []);
-
-  function play() {
-    if (!("speechSynthesis" in window)) return;
-    // Only one reply at a time. This also tells the other button it has ended.
-    window.speechSynthesis.cancel();
-    const current = new SpeechSynthesisUtterance(text);
-    current.lang = document.documentElement.lang;
-    const handleEnd = () => {
-      if (speech.current !== current) return;
-      speech.current = null;
-      setIsPlaying(false);
-    };
-    current.onend = handleEnd;
-    current.onerror = handleEnd;
-    speech.current = current;
-    setIsPlaying(true);
-    window.speechSynthesis.speak(current);
-  }
-
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className={cn("h-11 text-muted-foreground lg:h-7", isPlaying && "text-primary")}
-      onClick={isPlaying ? stop : play}
-    >
-      {isPlaying ? <Square aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-      {isPlaying ? "Stop" : "Listen"}
     </Button>
   );
 }
