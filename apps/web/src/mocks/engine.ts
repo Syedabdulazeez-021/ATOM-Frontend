@@ -81,6 +81,27 @@ class MockEngine implements Engine {
     return conversation;
   }
 
+  async renameConversation(id: string, title: string) {
+    const clean = title.trim().slice(0, 80);
+    if (getSample(id) || !clean) return;
+    const chat = readChat(id);
+    if (!chat) return;
+    writeChat({ ...chat, detail: { ...chat.detail, conversation: { ...chat.detail.conversation, title: clean } } });
+  }
+
+  async deleteConversation(id: string) {
+    if (getSample(id)) return;
+    if (this.open?.id === id) {
+      clearTimeout(this.timer);
+      this.open = null;
+    }
+    removeChat(id);
+  }
+
+  isExample(id: string) {
+    return !!getSample(id);
+  }
+
   async sendMessage(
     id: string,
     message: MessageRequest,

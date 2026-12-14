@@ -50,6 +50,17 @@ export async function postConversation(
   return (await post("/api/conversations", start)).json();
 }
 
+export async function patchConversationTitle(id: string, title: string): Promise<void> {
+  await requestOk(`/api/conversations/${part(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function deleteConversation(id: string): Promise<void> {
+  await requestOk(`/api/conversations/${part(id)}`, { method: "DELETE" });
+}
+
 export async function postMessage(
   conversationId: string,
   message: MessageRequest & { scene?: string },

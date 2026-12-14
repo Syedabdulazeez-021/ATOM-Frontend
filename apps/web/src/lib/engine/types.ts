@@ -18,6 +18,10 @@ export type Engine = {
   /** Null when there is no such conversation. */
   loadConversation(id: string): Promise<ConversationDetail | null>;
   createConversation(start: Pick<Conversation, "id" | "title">): Promise<Conversation>;
+  renameConversation(id: string, title: string): Promise<void>;
+  deleteConversation(id: string): Promise<void>;
+  /** True for the built-in example conversations, which can't be renamed or deleted. */
+  isExample(id: string): boolean;
   /** Streams ATOM's reply. Fails if the reply is cut off halfway. */
   sendMessage(
     conversationId: string,

@@ -19,7 +19,7 @@ const TITLE_LENGTH = 48;
 export function ConversationApp() {
   const path = usePathname();
   const isNew = path === NEW_CONVERSATION_PATH;
-  const { conversations, hasFailed, reload, add } = useConversations();
+  const { conversations, hasFailed, reload, add, rename, remove } = useConversations();
 
   /** The chat that was opened as "new". It gets an id with its first message. */
   const [draft, setDraft] = useState<{ number: number; id: string | null }>({ number: 0, id: null });
@@ -70,6 +70,11 @@ export function ConversationApp() {
         onRetry={reload}
         activeId={openId}
         onNew={startAgain}
+        onRenamed={rename}
+        onDeleted={(id) => {
+          remove(id);
+          if (id === openId) window.history.replaceState(null, "", NEW_CONVERSATION_PATH);
+        }}
       />
       <ConversationView
         key={isDraft ? `draft-${draft.number}` : openId}
@@ -107,5 +112,8 @@ function useConversations() {
     },
     add: (conversation: Conversation) =>
       setConversations((current) => [conversation, ...(current ?? [])]),
+    rename: (id: string, title: string) =>
+      setConversations((current) => current?.map((c) => (c.id === id ? { ...c, title } : c)) ?? null),
+    remove: (id: string) => setConversations((current) => current?.filter((c) => c.id !== id) ?? null),
   };
 }
