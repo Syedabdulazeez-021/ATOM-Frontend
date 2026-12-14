@@ -1,0 +1,21 @@
+{
+  "name": "ATOM",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "next": "16.5.1"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
