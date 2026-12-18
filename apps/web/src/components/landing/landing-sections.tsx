@@ -1,19 +1,20 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import Image from "next/image";
+import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Pencil, Square, Quote, ExternalLink, Sparkles, Eye, Route, ShieldCheck, History, Hand, MessagesSquare, Share2, MessageCircleHeart } from "lucide-react";
 import { Logo } from "@/components/atom/logo";
-import { useScrollScenes, usePinnedStep, words } from "@/lib/motion/use-scroll-scenes";
+import { usePinnedStep, usePlayedSteps, useScrollScenes, words } from "@/lib/motion/use-scroll-scenes";
+import { ScreenGallery } from "./screen-gallery";
+import b from "./buttons.module.css";
 import s from "./sections.module.css";
 
 const v = (vars: Record<string, string | number>) => vars as CSSProperties;
 
 /**
- * Everything below the first screen. Each part moves with the scroll: words
- * light up one by one, a pen draws the new direction, and pinned scenes play
- * through ATOM's steps. The example conversations are made up, and say so.
+ * Everything below the first screen. Some parts move with the scroll, like the
+ * words that light up one by one. Others play by themselves once they are in
+ * view, like the new route and the keep, revise or stop board. The example conversations are made up, and say so.
  */
 export function LandingSections() {
   const root = useRef<HTMLDivElement>(null);
@@ -62,7 +63,7 @@ const aboutFlow = [
 function AboutSection() {
   const list = words(aboutText);
   return (
-    <section id="about" className={s.section}>
+    <section id="about" className={`${s.section} ${s.first}`}>
       <div className={s.row}>
         <div data-reveal className={s.reveal}>
           <p className={s.label}>What ATOM is</p>
@@ -83,7 +84,7 @@ function AboutSection() {
       </div>
       <ol className={s.flow}>
         {aboutFlow.map(({ icon: Icon, title, text }, i) => (
-          <li key={title} data-reveal className={`${s["flow-card"]} ${s.reveal} glass-panel`} style={v({ "--i": i })}>
+          <li key={title} data-reveal className={`${s["flow-card"]} ${s.reveal} ${s.lift} glass-panel`} style={v({ "--i": i })}>
             <span className={s["flow-step"]}>{String(i + 1).padStart(2, "0")}</span>
             <span className={s["flow-icon"]}>
               <Icon aria-hidden="true" />
@@ -97,53 +98,50 @@ function AboutSection() {
   );
 }
 
-/** One core (ATOM) with agents that join it one after another as you scroll. */
+const agents = [
+  { r: 70, size: 7, duration: 14, start: 0 },
+  { r: 115, size: 9, duration: 22, start: 120 },
+  { r: 115, size: 6, duration: 22, start: 300 },
+  { r: 160, size: 8, duration: 34, start: 60 },
+  { r: 160, size: 5, duration: 34, start: 220 },
+];
+
+/**
+ * One core (ATOM) with agents that join it one after another as you scroll.
+ * The moving parts are plain elements, not SVG: the graphics card can turn those
+ * without redrawing the picture. Sizes are out of 400, the picture's own width.
+ */
 function OrbitPicture() {
-  const agents = [
-    { r: 70, size: 7, duration: 14, start: 0 },
-    { r: 115, size: 9, duration: 22, start: 120 },
-    { r: 115, size: 6, duration: 22, start: 300 },
-    { r: 160, size: 8, duration: 34, start: 60 },
-    { r: 160, size: 5, duration: 34, start: 220 },
-  ];
   return (
-    <svg viewBox="0 0 400 400" className={s.orbit} role="img" aria-label="ATOM in the middle with agents circling it">
-      <defs>
-        <radialGradient id="core-glow">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="200" cy="200" r="130" fill="url(#core-glow)" className={s["orbit-glow"]} />
-      {[70, 115, 160].map((r, i) => (
-        <circle
-          key={r}
-          cx="200"
-          cy="200"
-          r={r}
-          pathLength={1}
-          fill="none"
-          stroke="rgba(255,255,255,0.18)"
-          className={s["orbit-ring"]}
-          style={v({ "--k": i })}
-        />
-      ))}
-      <circle cx="200" cy="200" r="30" fill="#050505" stroke="#e8e8e8" strokeWidth="2" />
-      {agents.map((agent, index) => (
-        <g key={index} transform={`rotate(${agent.start} 200 200)`}>
-          <g className={s.spin} style={{ animationDuration: `${agent.duration}s` }}>
-            <circle
-              cx={200 + agent.r}
-              cy="200"
-              r={agent.size}
-              fill="#d8d8d8"
+    <div className={s.orbit} role="img" aria-label="ATOM in the middle with agents circling it">
+      <span className={s["orbit-glow"]} />
+      <svg viewBox="0 0 400 400" aria-hidden="true">
+        {[70, 115, 160].map((r, i) => (
+          <circle
+            key={r}
+            cx="200"
+            cy="200"
+            r={r}
+            pathLength={1}
+            fill="none"
+            stroke="rgba(255,255,255,0.18)"
+            className={s["orbit-ring"]}
+            style={v({ "--k": i })}
+          />
+        ))}
+        <circle cx="200" cy="200" r="30" fill="#050505" stroke="#e8e8e8" strokeWidth="2" />
+      </svg>
+      {agents.map((agent, i) => (
+        <span key={i} className={s["orbit-arm"]} style={{ rotate: `${agent.start}deg` }}>
+          <span className={s.spin} style={{ animationDuration: `${agent.duration}s` }}>
+            <span
               className={s.agent}
-              style={v({ "--k": index })}
+              style={v({ "--k": i, left: `${(200 + agent.r) / 4}%`, width: `${agent.size / 2}%` })}
             />
-          </g>
-        </g>
+          </span>
+        </span>
       ))}
-    </svg>
+    </div>
   );
 }
 
@@ -335,12 +333,14 @@ function StepFinding({ active }: { active: boolean }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Change direction: a pen draws the new route as you scroll.          */
+/* Change direction: the new route draws itself when it comes into view. */
+
+const newRoute = "M30 150 C 200 150, 300 150, 460 150 C 560 150, 600 70, 700 64 S 880 60, 970 60";
 
 function DirectionSection() {
   return (
     <section id="features" className={s.section}>
-      <div data-scene="enter" className={s["pen-head"]}>
+      <div data-play className={s["pen-head"]}>
         <p className={s.label}>Change direction anytime</p>
         <h2 className={s["pen-title"]}>
           <span className={s["pen-word"]}>
@@ -359,10 +359,13 @@ function DirectionSection() {
           running adapts to it. Nothing starts over from scratch.
         </p>
       </div>
-      <div data-scene="through" className={s.route}>
+      <div data-play className={s.route}>
         <svg viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <path className={s["route-old"]} pathLength={1} d="M30 150 C 200 150, 300 150, 460 150 S 760 150, 970 150" />
-          <path className={s["route-new"]} pathLength={1} d="M30 150 C 200 150, 300 150, 460 150 C 560 150, 600 70, 700 64 S 880 60, 970 60" />
+          {/* The glow is a wide, faint copy of the line: smoother than a blur. */}
+          <path className={`${s["route-new"]} ${s["route-glow"]}`} pathLength={1} d={newRoute} />
+          <path className={s["route-new"]} pathLength={1} d={newRoute} />
+          <circle r="5" className={s["route-atom"]} style={{ offsetPath: `path("${newRoute}")` }} />
           <circle cx="30" cy="150" r="7" className={s["route-start"]} />
           <circle cx="460" cy="150" r="9" className={s["route-turn"]} />
           <circle cx="970" cy="60" r="7" className={s["route-end"]} />
@@ -378,7 +381,7 @@ function DirectionSection() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Keep, revise, stop: a pinned board plays through a real change.    */
+/* Keep, revise, stop: plays through a real change, like a short video. */
 
 const board = [
   {
@@ -416,12 +419,12 @@ const actionIcon = { keep: Check, revise: Pencil, stop: Square };
 
 function KeepReviseStop() {
   const scene = useRef<HTMLDivElement>(null);
-  const { step } = usePinnedStep(scene, 6);
+  const step = usePlayedSteps(scene, 6);
   // 0: running. 1: the message. 2-5: one decision each.
   const said = step >= 1;
   return (
     <section className={s.section} aria-labelledby="krs-title">
-      <div ref={scene} data-scene="pin" className={`${s.pin} ${s["pin-tall"]}`}>
+      <div ref={scene} className={`${s.pin} ${s["pin-film"]}`}>
         <div className={s.sticky}>
           <div className={s["krs-head"]}>
             <p className={s.label}>Keep, revise or stop</p>
@@ -556,8 +559,18 @@ const trust = [
   { icon: Sparkles, title: "The right finding at the right time", text: "When you reach a decision, ATOM brings back the saved finding that helps." },
 ];
 
+/** Moves each tile's light to the pointer, without redrawing anything in React. */
+function lightTiles(event: PointerEvent<HTMLUListElement>) {
+  const { clientX, clientY } = event;
+  const tiles = [...event.currentTarget.children] as HTMLElement[];
+  const boxes = tiles.map((tile) => tile.getBoundingClientRect());
+  tiles.forEach((tile, i) => {
+    tile.style.setProperty("--mx", `${clientX - boxes[i].left}px`);
+    tile.style.setProperty("--my", `${clientY - boxes[i].top}px`);
+  });
+}
+
 function TrustGrid() {
-  const [spot, setSpot] = useState({ x: 50, y: 50 });
   return (
     <section className={s.section}>
       <div data-reveal className={s.reveal}>
@@ -566,19 +579,9 @@ function TrustGrid() {
           Clear about what it does, <em>every step</em>.
         </h2>
       </div>
-      <ul
-        className={s.bento}
-        style={v({ "--sx": `${spot.x}%`, "--sy": `${spot.y}%` })}
-        onPointerMove={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          setSpot({
-            x: ((event.clientX - box.left) / box.width) * 100,
-            y: ((event.clientY - box.top) / box.height) * 100,
-          });
-        }}
-      >
+      <ul className={s.bento} onPointerMove={lightTiles}>
         {trust.map(({ icon: Icon, title, text }, i) => (
-          <li key={title} data-reveal className={`${s.tile} ${s.reveal} glass-panel`} style={v({ "--i": i })}>
+          <li key={title} data-reveal className={`${s.tile} ${s.reveal} ${s.lift} glass-panel`} style={v({ "--i": i })}>
             <span className={s["tile-icon"]}>
               <Icon aria-hidden="true" />
             </span>
@@ -592,7 +595,7 @@ function TrustGrid() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Inside the app: the screen tilts up and flattens as you scroll.     */
+/* Inside the app: rest the cursor on a picture and it opens up.       */
 
 function InsideTheApp() {
   return (
@@ -603,39 +606,7 @@ function InsideTheApp() {
           One screen for the chat <em>and</em> the work.
         </h2>
       </div>
-      <div data-scene="through" className={s.tilt}>
-        <figure className={s.screen}>
-          <div className={`${s.frame} glass-panel`}>
-            <div className={s.bar} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <Image
-              src="/landing/sections/conversations.webp"
-              width={1600}
-              height={1000}
-              alt="The ATOM app with earlier conversations on the left, the chat in the middle and the work on the right"
-              sizes="(max-width: 900px) 92vw, 1100px"
-              className={s.shot}
-            />
-          </div>
-        </figure>
-      </div>
-      <div className={s.gallery}>
-        {[
-          { src: "/landing/sections/plan.webp", w: 1390, h: 1260, alt: "A plan of six tasks with Approve, Edit and Cancel buttons", cap: "Approve the plan" },
-          { src: "/landing/sections/work.webp", w: 702, h: 1700, alt: "The Work tab, where each task is a small planet", cap: "Watch the work" },
-          { src: "/landing/sections/understood.webp", w: 702, h: 1460, alt: "The Understood tab with goal, decisions and assumptions", cap: "Correct what it understood" },
-        ].map((item, i) => (
-          <figure key={item.src} data-reveal className={`${s.reveal} ${s["gallery-item"]}`} style={v({ "--i": i })}>
-            <div className={`${s.frame} glass-panel`}>
-              <Image src={item.src} width={item.w} height={item.h} alt={item.alt} sizes="(max-width: 900px) 92vw, 360px" className={s.shot} />
-            </div>
-            <figcaption>{item.cap}</figcaption>
-          </figure>
-        ))}
-      </div>
+      <ScreenGallery />
     </section>
   );
 }
@@ -676,7 +647,7 @@ function Faqs() {
       </div>
       <div className={s.faqs}>
         {faqs.map((faq, i) => (
-          <details key={faq.question} data-reveal className={`${s.reveal} glass-panel`} style={v({ "--i": i })}>
+          <details key={faq.question} data-reveal className={`${s.reveal} ${s.lift} glass-panel`} style={v({ "--i": i })}>
             <summary>
               {faq.question}
               <ChevronDown aria-hidden="true" />
@@ -693,16 +664,16 @@ function FinalCall() {
   return (
     <section data-scene="through" className={`${s.section} ${s.final}`}>
       <span className={s.beam} aria-hidden="true" />
-      <div data-reveal className={s.reveal}>
+      <div data-gather data-reveal className={s.reveal}>
         <h2>
           Where <em>everything</em> begins.
         </h2>
         <p className={s.text}>Tell ATOM what you&apos;re working towards. It takes it from there.</p>
         <div className={s["final-actions"]}>
-          <Link href="/sign-up" className={s.cta}>
+          <Link href="/sign-up" className={`${b.btn} ${b.solid}`}>
             Create your account
           </Link>
-          <Link href="/sign-in" className={s["cta-ghost"]}>
+          <Link href="/sign-in" className={`${b.btn} ${b.glass}`}>
             Sign in
           </Link>
         </div>
@@ -714,7 +685,9 @@ function FinalCall() {
 function Footer() {
   return (
     <footer className={s.footer}>
-      <Logo className="gap-2 text-sm" />
+      <a href="#top" aria-label="ATOM, back to top">
+        <Logo className="gap-2.5 text-[17px]" />
+      </a>
       <nav aria-label="Footer">
         <a href="#about">About</a>
         <a href="#how-it-works">How it works</a>
