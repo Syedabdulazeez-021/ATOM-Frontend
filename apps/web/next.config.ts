@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Hides the Next.js "N" badge, which sits over the footer's logo. Only `next dev`
+  // shows it. Errors still appear.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
