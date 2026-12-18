@@ -335,115 +335,135 @@ function StepFinding({ active }: { active: boolean }) {
 /* ------------------------------------------------------------------ */
 /* Change direction: a constellation that draws itself in view.        */
 
-/** The sky the route is drawn on, in the SVG's own units. */
-const SKY = { w: 1000, h: 340 };
+/** The piece of sky the figure is drawn on. */
+const SKY = { w: 640, h: 500 };
 
-/** [x, y, size, when it lights up in seconds]. Size 3 stars get a sparkle. */
-type Star = readonly [x: number, y: number, size: 1 | 2 | 3, at: number];
+/**
+ * A figure close to the Big Dipper. The bowl is the work that stays. The first
+ * plan leaves it to the lower right; the new one becomes the handle.
+ * [x, y, size in pixels, when it lights up in seconds]
+ */
+type Star = readonly [x: number, y: number, size: number, at: number];
 
-/** From the goal, through the moment you say "actually", to the new place. */
-const mainStars: Star[] = [
-  [40, 225, 3, 0.2],
-  [150, 150, 2, 0.45],
-  [265, 192, 2, 0.65],
-  [370, 112, 2, 0.9],
-  [470, 170, 3, 1.1],
-  [565, 92, 2, 1.4],
-  [668, 128, 2, 1.6],
-  [752, 58, 2, 1.8],
-  [862, 98, 2, 2],
-  [960, 48, 3, 2.25],
+const stars = {
+  rim: [74, 268, 34, 0.1],
+  base: [112, 392, 26, 0.35],
+  floor: [262, 402, 22, 0.55],
+  hub: [270, 284, 38, 0.75],
+  // The first plan
+  old1: [376, 336, 16, 1],
+  old2: [448, 420, 14, 1.2],
+  old3: [566, 404, 18, 1.4],
+  // The new direction
+  new1: [368, 230, 28, 2.3],
+  new2: [464, 192, 34, 2.6],
+  new3: [572, 96, 44, 2.95],
+} satisfies Record<string, Star>;
+
+/** Faint neighbours that belong to no figure, as in a real sky. */
+const neighbours: Star[] = [
+  [477, 177, 11, 2.7],
+  [168, 168, 12, 0.5],
+  [214, 96, 9, 0.9],
+  [186, 330, 9, 0.7],
+  [330, 62, 13, 1.1],
+  [520, 262, 12, 1.3],
+  [604, 236, 9, 1],
+  [34, 148, 10, 0.4],
+  [334, 462, 10, 0.8],
+  [420, 290, 8, 1.2],
+  [24, 446, 12, 0.6],
 ];
 
-/** Where the first plan was heading. Stays faint. */
-const oldStars: Star[] = [
-  [590, 222, 1, 0.3],
-  [705, 196, 1, 0.4],
-  [822, 250, 1, 0.5],
-  [960, 226, 1, 0.6],
+/** Lines stop a little before each star, the way star maps draw them. */
+function between([x1, y1, s1]: Star, [x2, y2, s2]: Star) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const from = (s1 * 0.22 + 7) / length;
+  const to = 1 - (s2 * 0.22 + 7) / length;
+  const at = (k: number) => `${(x1 + (x2 - x1) * k).toFixed(1)} ${(y1 + (y2 - y1) * k).toFixed(1)}`;
+  return `M${at(from)} L${at(to)}`;
+}
+
+const bowlLines: [string, number][] = [
+  [between(stars.rim, stars.base), 0.3],
+  [between(stars.base, stars.floor), 0.5],
+  [between(stars.floor, stars.hub), 0.7],
+  [between(stars.hub, stars.rim), 0.9],
+];
+const oldLines: [string, number][] = [
+  [between(stars.hub, stars.old1), 0.95],
+  [between(stars.old1, stars.old2), 1.15],
+  [between(stars.old2, stars.old3), 1.35],
+];
+const newLines: [string, number][] = [
+  [between(stars.hub, stars.new1), 2.15],
+  [between(stars.new1, stars.new2), 2.45],
+  [between(stars.new2, stars.new3), 2.75],
 ];
 
-/** Side stars, so the route reads as a constellation and not a chart. */
-const sideStars: Star[] = [
-  [212, 62, 1, 1],
-  [228, 284, 1, 1.1],
-  [428, 30, 1, 1.4],
-  [778, 168, 1, 2.1],
-];
+const place = (x: number, y: number) => ({ left: `${(x / SKY.w) * 100}%`, top: `${(y / SKY.h) * 100}%` });
 
-const line = (points: (readonly [number, number, ...unknown[]])[]) =>
-  points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
-
-const mainLine = line(mainStars);
-const oldLine = line([mainStars[4], ...oldStars]);
-const sideLines = [
-  line([mainStars[1], sideStars[0], mainStars[3]]),
-  line([mainStars[2], sideStars[1]]),
-  line([mainStars[3], sideStars[2]]),
-  line([mainStars[6], sideStars[3], mainStars[8]]),
-];
-
-function StarDot({ star: [x, y, size, at], isOld }: { star: Star; isOld?: boolean }) {
+function Constellation() {
   return (
-    <span
-      className={s.star}
-      data-size={size}
-      data-old={isOld || undefined}
-      style={v({ left: `${(x / SKY.w) * 100}%`, top: `${(y / SKY.h) * 100}%`, "--at": `${at}s`, "--x": x })}
+    <div
+      data-play
+      className={s.sky}
+      role="img"
+      aria-label="A constellation. Its first line fades, and the same stars lead on in a new direction."
     >
-      <span />
-    </span>
+      <div className={s["sky-sway"]}>
+        <svg viewBox={`0 0 ${SKY.w} ${SKY.h}`} aria-hidden="true">
+          {oldLines.map(([d, at]) => (
+            <path key={d} className={s["line-old"]} pathLength={1} d={d} style={v({ "--at": `${at}s` })} />
+          ))}
+          {[...bowlLines, ...newLines].map(([d, at]) => (
+            <path key={d} className={s.line} pathLength={1} d={d} style={v({ "--at": `${at}s` })} />
+          ))}
+        </svg>
+        {[...Object.values(stars), ...neighbours].map(([x, y, size, at]) => (
+          <span
+            key={`${x}-${y}`}
+            className={s.star}
+            style={v({ ...place(x, y), "--d": size / SKY.w, "--at": `${at}s`, "--x": x })}
+          >
+            <span />
+          </span>
+        ))}
+        <span className={s["sky-note"]} style={v({ ...place(206, 236), "--at": "1.9s" })}>
+          actually&hellip;
+        </span>
+        <span className={s["sky-note"]} data-quiet style={v({ ...place(500, 424), "--at": "1.5s" })}>
+          the first plan
+        </span>
+      </div>
+    </div>
   );
 }
 
 function DirectionSection() {
   return (
     <section id="features" className={s.section}>
-      <div data-play className={s["pen-head"]}>
-        <p className={s.label}>Change direction anytime</p>
-        <h2 className={s["pen-title"]}>
-          <span className={s["pen-word"]}>
-            <svg className={s.scribble} viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
-              <path
-                pathLength={1}
-                d="M18 104 C 120 40, 260 30, 380 52 S 560 70, 586 40 M40 128 C 180 80, 330 70, 470 88 S 560 112, 580 96"
-              />
-            </svg>
-            Say &ldquo;actually&hellip;&rdquo;
-          </span>{" "}
-          and the work <em>follows</em>.
-        </h2>
-        <p className={s.text}>
-          Plans change. Tell ATOM &ldquo;actually, focus on this&rdquo; and the work that&apos;s already
-          running adapts to it. Nothing starts over from scratch.
-        </p>
-      </div>
-      <div
-        data-play
-        className={s.route}
-        role="img"
-        aria-label="A constellation: the route leaves your goal, turns where you say 'actually, make it 5 days', and leads to a new place"
-      >
-        <svg viewBox={`0 0 ${SKY.w} ${SKY.h}`} aria-hidden="true">
-          <path className={s["route-old"]} d={oldLine} />
-          {sideLines.map((d, i) => (
-            <path key={d} className={s["route-side"]} d={d} style={v({ "--i": i })} />
-          ))}
-          {/* The glow is a wide, faint copy of the line: smoother than a blur. */}
-          <path className={`${s["route-new"]} ${s["route-glow"]}`} pathLength={1} d={mainLine} />
-          <path className={s["route-new"]} pathLength={1} d={mainLine} />
-          <circle r="4" className={s["route-atom"]} style={{ offsetPath: `path("${mainLine}")` }} />
-        </svg>
-        {oldStars.map((star) => (
-          <StarDot key={star[0]} star={star} isOld />
-        ))}
-        {[...mainStars, ...sideStars].map((star) => (
-          <StarDot key={star[0]} star={star} />
-        ))}
-        <span className={s["route-note"]} data-at="goal">Your goal</span>
-        <span className={s["route-note"]} data-at="say">&ldquo;Actually, make it 5 days&rdquo;</span>
-        <span className={s["route-note"]} data-at="new">Where you&apos;re going now</span>
-        <span className={s["route-note"]} data-at="old">The first plan</span>
+      <div className={`${s.row} ${s["sky-row"]}`}>
+        <div data-play className={s["pen-head"]}>
+          <p className={s.label}>Change direction anytime</p>
+          <h2 className={s["pen-title"]}>
+            <span className={s["pen-word"]}>
+              <svg className={s.scribble} viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  pathLength={1}
+                  d="M18 104 C 120 40, 260 30, 380 52 S 560 70, 586 40 M40 128 C 180 80, 330 70, 470 88 S 560 112, 580 96"
+                />
+              </svg>
+              Say &ldquo;actually&hellip;&rdquo;
+            </span>{" "}
+            and the work <em>follows</em>.
+          </h2>
+          <p className={s.text}>
+            Plans change. Tell ATOM &ldquo;actually, focus on this&rdquo; and the work that&apos;s already
+            running adapts to it. Nothing starts over from scratch.
+          </p>
+        </div>
+        <Constellation />
       </div>
     </section>
   );
