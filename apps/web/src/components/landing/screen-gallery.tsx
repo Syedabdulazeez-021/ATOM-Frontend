@@ -7,7 +7,7 @@ import { prefersLessMotion } from "@/lib/preferences";
 import s from "./sections.module.css";
 
 /** How long the cursor rests on a picture before it opens, in milliseconds. */
-const REST = 1200;
+const REST = 450;
 const CLOSING = 320;
 
 const screens = [
