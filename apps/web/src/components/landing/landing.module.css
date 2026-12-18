@@ -1,10 +1,17 @@
 /* The landing page only. Everything is scoped to `.root`, so the app's theme is untouched. */
 
-:global(html):has(.root),
-:global(body):has(.root) {
+/* Only while the landing page is on screen. After following a link, Next.js keeps
+   it in the document with `display: none`, where a plain `:has(.root)` would still
+   match and paint the next page black. The body stays clear: its background would
+   cover the stars, which sit behind it. */
+:global(html):has(.root:not([style*="display"])) {
   background: #000000 !important;
   color: #ffffff;
   scroll-behavior: smooth;
+}
+
+:global(body):has(.root:not([style*="display"])) {
+  background: transparent !important;
 }
 
 .root {
@@ -468,8 +475,8 @@
     --copy-max: 100%; --lede-max: 100%;
   }
 
-  :global(html):has(.root),
-  :global(body):has(.root) {
+  :global(html):has(.root:not([style*="display"])),
+  :global(body):has(.root:not([style*="display"])) {
     height: auto;
     /* visible, not auto: `overflow-y: auto` on body (an ancestor of the pinned
        scenes) stops `position: sticky` from sticking on phones, which left the
