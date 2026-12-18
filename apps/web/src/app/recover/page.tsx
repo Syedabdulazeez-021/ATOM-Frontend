@@ -9,9 +9,8 @@ export const metadata: Metadata = { title: "Get back into your account" };
 export default function Page() {
   return (
     <AuthShell
-      title="Get back into your account"
+      title={<>Get back <em>in</em></>}
       subtitle="Pick what&apos;s stopping you, and we&apos;ll help you back in."
-      showBlackHole={false}
       footer={
         <Link href="/sign-in" className="underline-offset-4 hover:text-foreground hover:underline">
           Back to sign in

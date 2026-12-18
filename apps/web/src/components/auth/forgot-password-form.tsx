@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Mail } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { auth, emailProblem } from "@/lib/auth";
-import { cn } from "@/lib/utils";
+import { AuthButton, authButtonClass } from "./auth-button";
 import { DemoInbox } from "./auth-shell";
 import { Field } from "./field";
 
@@ -45,7 +45,7 @@ export function ForgotPasswordForm() {
           If <span className="text-foreground">{email.trim()}</span> has an account, a code to reset the password is on its way. It
           works for 10 minutes.
         </p>
-        <Link href={resetLink} className={cn(buttonVariants(), "h-11 w-full text-base")}>
+        <Link href={resetLink} className={authButtonClass}>
           Enter the code
         </Link>
         <Button variant="ghost" className="h-10 w-full text-muted-foreground" onClick={() => setSent(null)}>
@@ -82,9 +82,9 @@ export function ForgotPasswordForm() {
         error={error}
         onChange={(event) => setEmail(event.target.value)}
       />
-      <Button type="submit" className="h-11 w-full text-base" disabled={isBusy}>
+      <AuthButton type="submit" disabled={isBusy}>
         {isBusy ? "Sending…" : "Send me a code"}
-      </Button>
+      </AuthButton>
       <p className="text-center text-sm text-muted-foreground">
         Can&apos;t open your email?{" "}
         <Link href="/recover" className="text-foreground underline-offset-4 hover:underline">

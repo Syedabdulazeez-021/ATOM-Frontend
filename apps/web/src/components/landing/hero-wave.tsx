@@ -15,15 +15,18 @@ import { prefersLessMotion } from "@/lib/preferences";
  * Drawn with WebGL in a single call, so thousands of atoms stay smooth. Purely
  * decorative, and it never takes pointer events. People who ask for less motion
  * get one still picture.
+ *
+ * `reactTo="click"` leaves them alone until someone clicks or taps: then those
+ * nearby pop outward once, light up and settle back.
  */
-export function HeroWave({ className }: { className?: string }) {
+export function HeroWave({ className, reactTo = "move" }: { className?: string; reactTo?: "move" | "click" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
-    return startAtoms(element);
-  }, []);
+    return startAtoms(element, reactTo);
+  }, [reactTo]);
 
   return <canvas ref={canvas} aria-hidden="true" className={className} />;
 }
@@ -50,6 +53,11 @@ const PUSH = 6200;
 const SPRING = 34;
 const DAMPING = 6.4;
 
+/** How a click feels: how far it reaches, how hard it throws, how long it glows. */
+const POP_REACH = 260;
+const POP = 1500;
+const POP_SECONDS = 0.9;
+
 const VERTEX = `
 attribute vec4 a;
 uniform vec2 u;
@@ -72,7 +80,7 @@ void main() {
   gl_FragColor = vec4(vec3(0.89, 0.92, 0.98) * light, light);
 }`;
 
-function startAtoms(canvas: HTMLCanvasElement) {
+function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return;
 
@@ -90,8 +98,10 @@ function startAtoms(canvas: HTMLCanvasElement) {
   let lastScroll = window.scrollY;
   let gather = 0;
   const ring = { x: 0, y: 0, r: 1 };
+  const pop = { x: 0, y: 0, age: POP_SECONDS, isNew: false };
   const pointer = { x: 0, y: 0, strength: 0, isOver: false };
-  const gatherAt = document.querySelector<HTMLElement>("[data-gather]");
+  // Only on the landing page itself. It can still be in the document, hidden, behind others.
+  const gatherAt = canvas.parentElement?.querySelector<HTMLElement>("[data-gather]") ?? null;
 
   let uSize: WebGLUniformLocation | null = null;
   let uDensity: WebGLUniformLocation | null = null;
@@ -154,6 +164,9 @@ function startAtoms(canvas: HTMLCanvasElement) {
 
     if (!pointer.isOver) pointer.strength *= Math.exp(-dt * 5);
     const isPushing = pointer.strength > 0.01;
+    pop.age = pop.isNew ? 0 : pop.age + dt;
+    const isPopping = pop.age < POP_SECONDS;
+    const popLight = isPopping ? (1 - pop.age / POP_SECONDS) ** 2 : 0;
     // Scrolling tugs at the atoms; near ones feel it more.
     const tug = Math.max(-90, Math.min(90, moved)) * 2.2;
     const damping = Math.exp(-DAMPING * dt);
@@ -206,6 +219,20 @@ function startAtoms(canvas: HTMLCanvasElement) {
           vy += (dy / distance) * force;
         }
       }
+      if (isPopping) {
+        const dx = hx + ox - pop.x;
+        const dy = hy + oy - pop.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance < POP_REACH) {
+          const close = 1 - distance / POP_REACH;
+          near = Math.max(near, close * popLight * 1.3);
+          if (pop.isNew) {
+            const throwBy = close * POP * (0.6 + depth * 0.6);
+            vx += (dx / distance) * throwBy;
+            vy += (dy / distance) * throwBy;
+          }
+        }
+      }
       vy -= tug * depth;
       vx = (vx - ox * SPRING * dt) * damping;
       vy = (vy - oy * SPRING * dt) * damping;
@@ -222,6 +249,8 @@ function startAtoms(canvas: HTMLCanvasElement) {
       vertices[out + 2] = atoms[at + SIZE] * (1 + near * 0.9);
       vertices[out + 3] = Math.min(1, light + near * 0.6);
     }
+
+    pop.isNew = false;
 
     gl!.uniform2f(uSize, width, height);
     gl!.uniform1f(uDensity, density);
@@ -252,6 +281,11 @@ function startAtoms(canvas: HTMLCanvasElement) {
     pointer.isOver = true;
     pointer.strength = 1;
   }
+  function onClick(event: PointerEvent) {
+    pop.x = event.clientX;
+    pop.y = event.clientY;
+    pop.isNew = true;
+  }
   const onLeave = () => {
     pointer.isOver = false;
   };
@@ -272,7 +306,8 @@ function startAtoms(canvas: HTMLCanvasElement) {
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
   const page = document.documentElement;
-  window.addEventListener("pointermove", onMove, { passive: true });
+  if (reactTo === "click") window.addEventListener("pointerdown", onClick, { passive: true });
+  else window.addEventListener("pointermove", onMove, { passive: true });
   page.addEventListener("pointerleave", onLeave);
   document.addEventListener("visibilitychange", start);
   canvas.addEventListener("webglcontextlost", onLost);
@@ -282,6 +317,7 @@ function startAtoms(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(frame);
     sizes.disconnect();
     window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerdown", onClick);
     page.removeEventListener("pointerleave", onLeave);
     document.removeEventListener("visibilitychange", start);
     canvas.removeEventListener("webglcontextlost", onLost);

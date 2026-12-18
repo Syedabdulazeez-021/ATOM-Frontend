@@ -9,9 +9,8 @@ export const metadata: Metadata = { title: "Confirm your email" };
 export default function VerifyEmailPage() {
   return (
     <AuthShell
-      title="Confirm your email"
+      title={<>Confirm your <em>email</em></>}
       subtitle="We sent a 6-digit code to your email. Enter it here to finish."
-      showBlackHole={false}
       footer={
         <Link href="/sign-up" className="underline-offset-4 hover:text-foreground hover:underline">
           Used the wrong email? Start again

@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { auth, emailProblem, passwordProblem } from "@/lib/auth";
 import { safeNextPath } from "@/lib/supabase/next-path";
+import { AuthButton } from "./auth-button";
 import { Field, PasswordField } from "./field";
+import s from "./auth.module.css";
 
-/** Name, email and password, then on to confirming the email. */
+/** Email and password, then on to confirming the email. ATOM takes a name from the
+    email; people can change it in Settings. */
 export function SignUpForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -21,7 +22,6 @@ export function SignUpForm() {
 
   async function submit() {
     const found = {
-      name: name.trim() ? null : "Enter your name.",
       email: emailProblem(email),
       password: passwordProblem(password),
       agreed: agreed ? null : "Please agree to continue.",
@@ -29,7 +29,7 @@ export function SignUpForm() {
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     setIsBusy(true);
-    const result = await auth.signUp({ name, email, password });
+    const result = await auth.signUp({ email, password });
     if (!result.ok) {
       setIsBusy(false);
       setErrors(
@@ -49,20 +49,12 @@ export function SignUpForm() {
   return (
     <form
       noValidate
-      className="space-y-4"
+      className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
-      <Field
-        label="Name"
-        autoComplete="name"
-        placeholder="What should ATOM call you?"
-        value={name}
-        error={errors.name}
-        onChange={(event) => setName(event.target.value)}
-      />
       <Field
         label="Email"
         type="email"
@@ -83,13 +75,13 @@ export function SignUpForm() {
         onChange={(event) => setPassword(event.target.value)}
       />
       <div className="space-y-1.5">
-        <label className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
+        <label className={s.agree}>
           <input
             type="checkbox"
             checked={agreed}
             onChange={(event) => setAgreed(event.target.checked)}
             aria-invalid={errors.agreed ? true : undefined}
-            className="mt-0.5 size-4 shrink-0 cursor-pointer accent-foreground"
+            className={s.check}
           />
           <span>I understand ATOM is a preview: agents may get things wrong, so I&apos;ll check findings against their sources.</span>
         </label>
@@ -104,9 +96,9 @@ export function SignUpForm() {
           {errors.form}
         </p>
       )}
-      <Button type="submit" className="h-11 w-full text-base" disabled={isBusy}>
+      <AuthButton type="submit" disabled={isBusy}>
         {isBusy ? "Creating your account…" : "Create account"}
-      </Button>
+      </AuthButton>
     </form>
   );
 }

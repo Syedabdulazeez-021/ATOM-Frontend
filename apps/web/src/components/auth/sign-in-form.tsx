@@ -9,6 +9,7 @@ import { notify } from "@/components/ui/toaster";
 import { auth, emailProblem } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/client";
 import { safeNextPath } from "@/lib/supabase/next-path";
+import { AuthButton } from "./auth-button";
 import { Field, PasswordField } from "./field";
 
 /** How long to wait before sending another link. */
@@ -161,13 +162,13 @@ export function SignInForm({ isLinkDemo }: { isLinkDemo: boolean }) {
           We sent a link to <span className="text-foreground">{email.trim()}</span>. Open it in this browser to sign in.
         </p>
         {isLinkDemo && (
-          <Button className="h-11 w-full text-base" onClick={() => void openDemoLink()}>
+          <AuthButton onClick={() => void openDemoLink()}>
             Open the sign-in link (demo)
-          </Button>
+          </AuthButton>
         )}
-        <Button variant="outline" className="h-11 w-full" disabled={waitSeconds > 0} onClick={() => void sendLink()}>
+        <AuthButton look="glass" disabled={waitSeconds > 0} onClick={() => void sendLink()}>
           {waitSeconds > 0 ? `Send again in ${waitSeconds}s` : "Send the link again"}
-        </Button>
+        </AuthButton>
         <Button
           variant="ghost"
           className="h-11 w-full text-muted-foreground"
@@ -222,7 +223,7 @@ export function SignInForm({ isLinkDemo }: { isLinkDemo: boolean }) {
           />
         )}
         {formError}
-        <Button type="submit" className="h-11 w-full text-base" disabled={isBusy || (mode === "link" && waitSeconds > 0)}>
+        <AuthButton type="submit" disabled={isBusy || (mode === "link" && waitSeconds > 0)}>
           {status === "busy"
             ? mode === "password"
               ? "Signing in…"
@@ -232,7 +233,7 @@ export function SignInForm({ isLinkDemo }: { isLinkDemo: boolean }) {
               : waitSeconds > 0
                 ? `Wait ${waitSeconds}s`
                 : "Email me a sign-in link"}
-        </Button>
+        </AuthButton>
       </form>
       <button
         type="button"
@@ -250,10 +251,10 @@ export function SignInForm({ isLinkDemo }: { isLinkDemo: boolean }) {
         or
         <span className="h-px flex-1 bg-border" />
       </div>
-      <Button variant="outline" className="h-11 w-full text-base" disabled={isBusy} onClick={() => void signInWithGoogle()}>
+      <AuthButton look="glass" disabled={isBusy} onClick={() => void signInWithGoogle()}>
         <GoogleMark />
         {status === "google" ? "Opening Google…" : "Continue with Google"}
-      </Button>
+      </AuthButton>
     </div>
   );
 }

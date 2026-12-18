@@ -9,8 +9,9 @@ export const metadata: Metadata = { title: "Create your account" };
 export default function SignUpPage() {
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Tell ATOM your goal. It plans the work, runs it in the background and shows you what it finds."
+      showBlackHole
+      title={<>Create your <em>account</em></>}
+      subtitle="Tell ATOM your goal. It plans the work and shows you what it finds."
       footer={
         <>
           Already have an account?{" "}

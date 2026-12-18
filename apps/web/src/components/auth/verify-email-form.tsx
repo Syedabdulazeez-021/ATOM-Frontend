@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { notify } from "@/components/ui/toaster";
 import { auth } from "@/lib/auth";
 import { safeNextPath } from "@/lib/supabase/next-path";
+import { AuthButton } from "./auth-button";
 import { DemoInbox } from "./auth-shell";
 import { CodeField } from "./field";
 
@@ -69,9 +70,9 @@ export function VerifyEmailForm() {
     return (
       <div className="space-y-3 text-sm text-muted-foreground">
         <p>This page needs the email you signed up with.</p>
-        <Button className="h-11 w-full" onClick={() => router.push("/sign-up")}>
+        <AuthButton onClick={() => router.push("/sign-up")}>
           Go to sign up
-        </Button>
+        </AuthButton>
       </div>
     );
   }
@@ -98,9 +99,9 @@ export function VerifyEmailForm() {
           if (value.length === 6) void verify(value);
         }}
       />
-      <Button type="submit" className="h-11 w-full text-base" disabled={isBusy}>
+      <AuthButton type="submit" disabled={isBusy}>
         {isBusy ? "Checking…" : "Confirm email"}
-      </Button>
+      </AuthButton>
       <Button type="button" variant="ghost" className="h-10 w-full text-muted-foreground" disabled={waitSeconds > 0} onClick={() => void resend()}>
         {waitSeconds > 0 ? `Send a new code in ${waitSeconds}s` : "Send a new code"}
       </Button>

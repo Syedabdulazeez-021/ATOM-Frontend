@@ -12,7 +12,7 @@
   height: var(--btn-h, 46px);
   padding: 0 24px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--btn-radius, 999px);
   font-size: var(--btn, 15px);
   font-weight: 500;
   letter-spacing: -0.015em;
@@ -35,7 +35,7 @@
   position: absolute;
   inset: 1px 1px 46%;
   z-index: -1;
-  border-radius: 999px 999px 60% 60% / 999px 999px 22% 22%;
+  border-radius: calc(var(--btn-radius, 999px) - 1px) calc(var(--btn-radius, 999px) - 1px) 60% 60% / calc(var(--btn-radius, 999px) - 1px) calc(var(--btn-radius, 999px) - 1px) 22% 22%;
   background: linear-gradient(to bottom, var(--gloss), transparent);
   opacity: 0.75;
   transition: opacity 0.5s var(--ease);

@@ -2,56 +2,55 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { BlackHole } from "@/components/atom/black-hole";
 import { Logo } from "@/components/atom/logo";
-import { SpaceScene } from "@/components/atom/space-scene";
+import b from "@/components/landing/buttons.module.css";
+import { landingFonts } from "@/components/landing/fonts";
+import { HeroWave } from "@/components/landing/hero-wave";
+import { cn } from "@/lib/utils";
+import s from "./auth.module.css";
+
+const order = (i: number) => ({ ["--i" as string]: i });
 
 /**
- * The frame every account page shares: deep space, the black hole and a glass
- * card in front. Pages slide in, each part a moment after the one before.
+ * The frame every account page shares: the landing page's light and atoms, and
+ * a glass card in front. The atoms keep still until someone clicks. Pages slide
+ * in, each part a moment after the one before.
  */
 export function AuthShell({
   title,
   subtitle,
   children,
   footer,
-  showBlackHole = true,
+  showBlackHole = false,
 }: {
-  title: string;
+  /** Put the words that should be in italics in an `<em>`. */
+  title: React.ReactNode;
   subtitle?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
   showBlackHole?: boolean;
 }) {
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pt-20 pb-10 sm:py-14">
-      <SpaceScene />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-[4] bg-[radial-gradient(ellipse_36rem_30rem_at_50%_60%,rgb(0_0_0/0.6),transparent)]"
-      />
-      <Link
-        href="/"
-        className="glass absolute top-[max(1rem,env(safe-area-inset-top))] left-4 inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:left-6"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
+    <main className={cn(s.shell, landingFonts)}>
+      <div className={s.light} aria-hidden="true" />
+      <div data-space-layer aria-hidden="true">
+        <HeroWave className={s.atoms} reactTo="click" />
+      </div>
+      <Link href="/" className={cn(b.btn, b.glass, b.small, s.home)}>
+        <ArrowLeft aria-hidden="true" />
         Home
       </Link>
-      <div className="flex w-full max-w-[25rem] flex-col items-center text-center">
-        <Link href="/" aria-label="ATOM home" className="animate-rise rounded-md" style={{ ["--i" as string]: 0 }}>
-          <Logo animated className="text-xl" />
+      <div className={s.column}>
+        <Link href="/" aria-label="ATOM home" className={cn(s.logo, "animate-rise")} style={order(0)}>
+          <Logo animated />
         </Link>
-        {showBlackHole && (
-          <BlackHole sizes="(min-width: 640px) 380px, 90vw" className="pointer-events-none -my-10 w-[min(90vw,23.75rem)] opacity-90 max-sm:-my-8" />
-        )}
-        <div
-          className="glass-panel animate-rise relative z-[2] w-full rounded-3xl p-6 text-left sm:p-7"
-          style={{ ["--i" as string]: 1 }}
-        >
-          <h1 className="text-[1.375rem] font-semibold tracking-tight text-balance">{title}</h1>
-          {subtitle && <p className="mt-1.5 text-sm text-muted-foreground text-pretty">{subtitle}</p>}
-          <div className="mt-6">{children}</div>
+        {showBlackHole && <BlackHole sizes="430px" className={s.hole} />}
+        <div className={cn(s.card, "animate-rise")} style={order(1)}>
+          <h1>{title}</h1>
+          {subtitle && <p className={s.subtitle}>{subtitle}</p>}
+          <div className={s.body}>{children}</div>
         </div>
         {footer && (
-          <div className="animate-rise mt-5 text-sm text-muted-foreground" style={{ ["--i" as string]: 2 }}>
+          <div className={cn(s.footer, "animate-rise")} style={order(2)}>
             {footer}
           </div>
         )}
@@ -63,8 +62,8 @@ export function AuthShell({
 /** A note under a form, saying plainly that nothing real happens yet. */
 export function DemoNote({ children }: { children?: React.ReactNode }) {
   return (
-    <p className="mt-5 rounded-xl border border-dashed border-foreground/15 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-      <span className="font-medium text-foreground/80">Demo mode.</span>{" "}
+    <p className={s.demo}>
+      <span>Demo mode.</span>{" "}
       {children ?? "Accounts are saved only in this browser and no email is sent. A real sign-in service plugs in later."}
     </p>
   );

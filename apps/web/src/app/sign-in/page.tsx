@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function SignInPage() {
   return (
     <AuthShell
-      title="Welcome back"
+      showBlackHole
+      title={<>Welcome <em>back</em></>}
       subtitle="Sign in to carry on with your conversations."
       footer={
         <>

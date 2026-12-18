@@ -7,6 +7,7 @@ import { ChevronRight, KeyRound, LifeBuoy, MailQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/components/ui/toaster";
 import { auth, emailProblem, passwordProblem } from "@/lib/auth";
+import { AuthButton } from "./auth-button";
 import { Field, PasswordField } from "./field";
 
 const choices = [
@@ -113,9 +114,9 @@ export function RecoverForm() {
         error={errors.password}
         onChange={(event) => setPassword(event.target.value)}
       />
-      <Button type="submit" className="h-11 w-full text-base" disabled={isBusy}>
+      <AuthButton type="submit" disabled={isBusy}>
         {isBusy ? "Checking…" : "Get back in"}
-      </Button>
+      </AuthButton>
       <Button type="button" variant="ghost" className="h-10 w-full text-muted-foreground" onClick={() => setIsUsingCode(false)}>
         Other ways back in
       </Button>

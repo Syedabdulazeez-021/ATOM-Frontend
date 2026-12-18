@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { notify } from "@/components/ui/toaster";
 import { auth, emailProblem, passwordProblem } from "@/lib/auth";
+import { AuthButton } from "./auth-button";
 import { DemoInbox } from "./auth-shell";
 import { CodeField, Field, PasswordField } from "./field";
 
@@ -81,9 +81,9 @@ export function ResetPasswordForm() {
         error={errors.again}
         onChange={(event) => setAgain(event.target.value)}
       />
-      <Button type="submit" className="h-11 w-full text-base" disabled={isBusy}>
+      <AuthButton type="submit" disabled={isBusy}>
         {isBusy ? "Saving…" : "Save new password"}
-      </Button>
+      </AuthButton>
       <p className="text-center text-sm text-muted-foreground">
         No code?{" "}
         <Link href={`/forgot-password?email=${encodeURIComponent(email)}`} className="text-foreground underline-offset-4 hover:underline">
