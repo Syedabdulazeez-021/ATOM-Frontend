@@ -339,8 +339,9 @@ function StepFinding({ active }: { active: boolean }) {
 const SKY = { w: 640, h: 500 };
 
 /**
- * A figure close to the Big Dipper. The bowl is the work that stays. The first
- * plan leaves it to the lower right; the new one becomes the handle.
+ * A figure close to the Big Dipper that also reads as a route: from your goal
+ * around the bowl to the turn, then on along the handle in the new direction.
+ * The first plan is the faint, dotted branch that isn't followed any more.
  * [x, y, size in pixels, when it lights up in seconds]
  */
 type Star = readonly [x: number, y: number, size: number, at: number];
@@ -375,31 +376,36 @@ const neighbours: Star[] = [
   [24, 446, 12, 0.6],
 ];
 
-/** Lines stop a little before each star, the way star maps draw them. */
+type Line = { from: Star; to: Star; at: number; kind: "route" | "side" | "old" };
+
+const lines: Line[] = [
+  { from: stars.rim, to: stars.base, at: 0.25, kind: "route" },
+  { from: stars.base, to: stars.floor, at: 0.55, kind: "route" },
+  { from: stars.floor, to: stars.hub, at: 0.9, kind: "route" },
+  // Closes the bowl, quietly, so it stays a constellation
+  { from: stars.rim, to: stars.hub, at: 0.9, kind: "side" },
+  { from: stars.hub, to: stars.old1, at: 1.15, kind: "old" },
+  { from: stars.old1, to: stars.old2, at: 1.35, kind: "old" },
+  { from: stars.old2, to: stars.old3, at: 1.55, kind: "old" },
+  { from: stars.hub, to: stars.new1, at: 2.2, kind: "route" },
+  { from: stars.new1, to: stars.new2, at: 2.5, kind: "route" },
+  { from: stars.new2, to: stars.new3, at: 2.8, kind: "route" },
+];
+
+/**
+ * Where a line sits. It is a plain, turned element like the stars, not SVG, and
+ * stops a little before each star, the way star maps draw them.
+ */
 function between([x1, y1, s1]: Star, [x2, y2, s2]: Star) {
   const length = Math.hypot(x2 - x1, y2 - y1);
-  const from = (s1 * 0.22 + 7) / length;
-  const to = 1 - (s2 * 0.22 + 7) / length;
-  const at = (k: number) => `${(x1 + (x2 - x1) * k).toFixed(1)} ${(y1 + (y2 - y1) * k).toFixed(1)}`;
-  return `M${at(from)} L${at(to)}`;
+  const start = s1 * 0.16 + 4;
+  const gaps = start + s2 * 0.16 + 4;
+  return {
+    ...place(x1 + ((x2 - x1) * start) / length, y1 + ((y2 - y1) * start) / length),
+    "--l": (length - gaps) / SKY.w,
+    rotate: `${((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI).toFixed(2)}deg`,
+  };
 }
-
-const bowlLines: [string, number][] = [
-  [between(stars.rim, stars.base), 0.3],
-  [between(stars.base, stars.floor), 0.5],
-  [between(stars.floor, stars.hub), 0.7],
-  [between(stars.hub, stars.rim), 0.9],
-];
-const oldLines: [string, number][] = [
-  [between(stars.hub, stars.old1), 0.95],
-  [between(stars.old1, stars.old2), 1.15],
-  [between(stars.old2, stars.old3), 1.35],
-];
-const newLines: [string, number][] = [
-  [between(stars.hub, stars.new1), 2.15],
-  [between(stars.new1, stars.new2), 2.45],
-  [between(stars.new2, stars.new3), 2.75],
-];
 
 const place = (x: number, y: number) => ({ left: `${(x / SKY.w) * 100}%`, top: `${(y / SKY.h) * 100}%` });
 
@@ -409,17 +415,12 @@ function Constellation() {
       data-play
       className={s.sky}
       role="img"
-      aria-label="A constellation. Its first line fades, and the same stars lead on in a new direction."
+      aria-label="A constellation that works like a route: from your goal to the moment you say actually, then on in a new direction. The first plan fades."
     >
       <div className={s["sky-sway"]}>
-        <svg viewBox={`0 0 ${SKY.w} ${SKY.h}`} aria-hidden="true">
-          {oldLines.map(([d, at]) => (
-            <path key={d} className={s["line-old"]} pathLength={1} d={d} style={v({ "--at": `${at}s` })} />
-          ))}
-          {[...bowlLines, ...newLines].map(([d, at]) => (
-            <path key={d} className={s.line} pathLength={1} d={d} style={v({ "--at": `${at}s` })} />
-          ))}
-        </svg>
+        {lines.map(({ from, to, at, kind }, i) => (
+          <span key={i} className={s.line} data-kind={kind} style={v({ ...between(from, to), "--at": `${at}s` })} />
+        ))}
         {[...Object.values(stars), ...neighbours].map(([x, y, size, at]) => (
           <span
             key={`${x}-${y}`}
@@ -432,7 +433,10 @@ function Constellation() {
         <span className={s["sky-note"]} style={v({ ...place(206, 236), "--at": "1.9s" })}>
           actually&hellip;
         </span>
-        <span className={s["sky-note"]} data-quiet style={v({ ...place(500, 424), "--at": "1.5s" })}>
+        <span className={s["sky-note"]} data-quiet style={v({ ...place(20, 226), "--at": "0.3s" })}>
+          your goal
+        </span>
+        <span className={s["sky-note"]} data-quiet style={v({ ...place(500, 424), "--at": "1.7s" })}>
           the first plan
         </span>
       </div>
