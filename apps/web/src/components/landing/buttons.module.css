@@ -19,6 +19,8 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     translate 0.5s var(--ease),
     scale 0.5s var(--ease),
