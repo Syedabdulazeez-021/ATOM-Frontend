@@ -62,6 +62,26 @@
   padding: 0;
 }
 
+/* Selected text glows softly instead of getting the browser's blue box. */
+.root ::selection {
+  background: transparent;
+  color: #ffffff;
+  text-shadow:
+    0 0 6px rgba(200, 216, 255, 0.95),
+    0 0 18px rgba(170, 194, 255, 0.8);
+}
+
+.root button,
+.root summary,
+.root img {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.root {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :where(.root) a {
   color: inherit;
   text-decoration: none;
