@@ -20,19 +20,7 @@
   font-family: var(--font-inter), system-ui, sans-serif;
 }
 
-/* ---------- Background: the landing page's light and atoms, no video ---------- */
-
-.light {
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(900px 700px at 86% 8%, rgba(158, 178, 226, 0.15), transparent 70%),
-    radial-gradient(900px 760px at 8% 88%, rgba(150, 170, 222, 0.14), transparent 70%),
-    radial-gradient(760px 620px at 50% 46%, rgba(196, 206, 236, 0.09), transparent 70%),
-    #000000;
-  pointer-events: none;
-}
+/* ---------- Background: the landing page's atoms on black, no video ---------- */
 
 .atoms {
   position: fixed;
@@ -57,7 +45,18 @@
   height: 15px;
 }
 
+/* The only light at rest: around the card, so the eye goes there. */
+.column::before {
+  content: "";
+  position: absolute;
+  inset: -90px -330px -110px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(186, 202, 246, 0.2), rgba(176, 194, 240, 0.075) 50%, transparent);
+  pointer-events: none;
+}
+
 .column {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

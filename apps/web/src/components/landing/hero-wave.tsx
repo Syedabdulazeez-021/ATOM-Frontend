@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { prefersLessMotion } from "@/lib/preferences";
+import s from "./hero-wave.module.css";
 
 /**
  * The small atoms behind the whole landing page.
@@ -18,17 +19,26 @@ import { prefersLessMotion } from "@/lib/preferences";
  *
  * `reactTo="click"` leaves them alone until someone clicks or taps: then those
  * nearby pop outward once, light up and settle back.
+ *
+ * The space behind is black. A soft light shows only around atoms that are being
+ * moved or popped, and fades once they are left alone.
  */
 export function HeroWave({ className, reactTo = "move" }: { className?: string; reactTo?: "move" | "click" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const light = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const element = canvas.current;
-    if (!element) return;
-    return startAtoms(element, reactTo);
+    if (!element || !light.current) return;
+    return startAtoms(element, light.current, reactTo);
   }, [reactTo]);
 
-  return <canvas ref={canvas} aria-hidden="true" className={className} />;
+  return (
+    <div aria-hidden="true" className={className}>
+      <div ref={light} className={s.light} />
+      <canvas ref={canvas} className={s.canvas} />
+    </div>
+  );
 }
 
 /** Numbers kept for each atom, side by side in one array. */
@@ -80,7 +90,7 @@ void main() {
   gl_FragColor = vec4(vec3(0.89, 0.92, 0.98) * light, light);
 }`;
 
-function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
+function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "move" | "click") {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return;
 
@@ -100,8 +110,10 @@ function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
   const ring = { x: 0, y: 0, r: 1 };
   const pop = { x: 0, y: 0, age: POP_SECONDS, isNew: false };
   const pointer = { x: 0, y: 0, strength: 0, isOver: false };
+  /** The light around moved atoms: `energy` grows with movement and fades at rest. */
+  const glow = { x: 0, y: 0, energy: 0 };
   // Only on the landing page itself. It can still be in the document, hidden, behind others.
-  const gatherAt = canvas.parentElement?.querySelector<HTMLElement>("[data-gather]") ?? null;
+  const gatherAt = canvas.parentElement?.parentElement?.querySelector<HTMLElement>("[data-gather]") ?? null;
 
   let uSize: WebGLUniformLocation | null = null;
   let uDensity: WebGLUniformLocation | null = null;
@@ -167,6 +179,16 @@ function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
     pop.age = pop.isNew ? 0 : pop.age + dt;
     const isPopping = pop.age < POP_SECONDS;
     const popLight = isPopping ? (1 - pop.age / POP_SECONDS) ** 2 : 0;
+    glow.energy *= Math.exp(-dt * 1.9);
+    if (reactTo === "click" ? isPopping : glow.energy > 0.005) {
+      const isClick = reactTo === "click";
+      const ease = isClick ? 1 : 1 - Math.exp(-dt * 11);
+      glow.x += ((isClick ? pop.x : pointer.x) - glow.x) * ease;
+      glow.y += ((isClick ? pop.y : pointer.y) - glow.y) * ease;
+      const size = isClick ? 0.55 + 0.6 * (1 - popLight) : 1;
+      light.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0) scale(${size})`;
+      light.style.opacity = String(isClick ? popLight : glow.energy);
+    } else light.style.opacity = "0";
     // Scrolling tugs at the atoms; near ones feel it more.
     const tug = Math.max(-90, Math.min(90, moved)) * 2.2;
     const damping = Math.exp(-DAMPING * dt);
@@ -185,20 +207,20 @@ function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
       let down = atoms[at + HY] * tall - scroll * (0.05 + depth * 0.16);
       down -= Math.floor(down / tall) * tall;
       let hy = down - height * 0.08 + swell * (16 + depth * 34) + Math.sin(time * 0.7 + phase) * 7;
-      let light = atoms[at + LIGHT] * (0.62 + 0.38 * swell) * strength;
+      let shine = atoms[at + LIGHT] * (0.62 + 0.38 * swell) * strength;
 
       if (pull > 0.001) {
         const off = atoms[at + RING];
         if (off === OUT) {
-          light *= 1 - pull * 0.35;
+          shine *= 1 - pull * 0.35;
         } else {
           const angle = atoms[at + ANGLE] + time * 0.05;
           const radius = ring.r * (1 + off);
           hx += (ring.x + Math.cos(angle) * radius - hx) * pull;
           hy += (ring.y + Math.sin(angle) * radius - hy) * pull;
           // Brightest at the top right, like the light in the logo.
-          const glow = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.cos(angle + Math.PI / 4), 2);
-          light += (glow * (0.35 + depth * 0.65) - light) * pull;
+          const bright = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.cos(angle + Math.PI / 4), 2);
+          shine += (bright * (0.35 + depth * 0.65) - shine) * pull;
         }
       }
 
@@ -247,7 +269,7 @@ function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
       vertices[out] = hx + ox;
       vertices[out + 1] = hy + oy;
       vertices[out + 2] = atoms[at + SIZE] * (1 + near * 0.9);
-      vertices[out + 3] = Math.min(1, light + near * 0.6);
+      vertices[out + 3] = Math.min(1, shine + near * 0.6);
     }
 
     pop.isNew = false;
@@ -276,6 +298,14 @@ function startAtoms(canvas: HTMLCanvasElement, reactTo: "move" | "click") {
 
   function onMove(event: PointerEvent) {
     if (event.pointerType === "touch") return;
+    if (glow.energy < 0.02) {
+      glow.x = event.clientX;
+      glow.y = event.clientY;
+    }
+    if (pointer.isOver) {
+      const distance = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+      glow.energy = Math.min(1, glow.energy + distance / 420);
+    }
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     pointer.isOver = true;

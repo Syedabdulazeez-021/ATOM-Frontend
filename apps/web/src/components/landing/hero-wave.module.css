@@ -1,0 +1,26 @@
+/* Light that only shows where atoms have just been moved or popped. Its place,
+   size and strength come from hero-wave.tsx. */
+.light {
+  position: absolute;
+  top: -340px;
+  left: -340px;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(206, 218, 255, 0.2),
+    rgba(186, 202, 246, 0.085) 38%,
+    rgba(176, 194, 240, 0.02) 72%,
+    transparent
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

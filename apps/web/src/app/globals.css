@@ -107,13 +107,6 @@
 }
 
 /* Faint coloured clouds, lit by the black hole. */
-@utility bg-nebula {
-  background-image:
-    radial-gradient(ellipse 70% 60% at 45% 45%, oklch(0.9 0 0 / 7%), transparent),
-    radial-gradient(ellipse 55% 70% at 0% 100%, oklch(0.5 0.02 250 / 14%), transparent),
-    radial-gradient(ellipse 55% 70% at 100% 0%, oklch(0.45 0 0 / 12%), transparent);
-}
-
 @keyframes twinkle {
   50% {
     opacity: 0.1;
@@ -169,7 +162,7 @@
 /* ATOM's look: near-black space, starlight text, and the glow of a black
    hole: whitish grey, like starlight, for anything important. Change a colour here and it changes everywhere. */
 .dark {
-  --background: oklch(0.09 0 0);
+  --background: oklch(0 0 0);
   --foreground: oklch(0.95 0 0);
   --card: oklch(0.15 0 0);
   --card-foreground: oklch(0.95 0 0);

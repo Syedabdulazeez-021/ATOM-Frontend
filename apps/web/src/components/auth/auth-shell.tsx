@@ -11,8 +11,8 @@ import s from "./auth.module.css";
 const order = (i: number) => ({ ["--i" as string]: i });
 
 /**
- * The frame every account page shares: the landing page's light and atoms, and
- * a glass card in front. The atoms keep still until someone clicks. Pages slide
+ * The frame every account page shares: the landing page's atoms on black, and
+ * a softly lit glass card in front. The atoms keep still until someone clicks. Pages slide
  * in, each part a moment after the one before.
  */
 export function AuthShell({
@@ -31,7 +31,6 @@ export function AuthShell({
 }) {
   return (
     <main className={cn(s.shell, landingFonts)}>
-      <div className={s.light} aria-hidden="true" />
       <div data-space-layer aria-hidden="true">
         <HeroWave className={s.atoms} reactTo="click" />
       </div>

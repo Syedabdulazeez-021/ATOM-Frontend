@@ -6,7 +6,7 @@ import { prefersLessMotion } from "@/lib/preferences";
 
 /**
  * Deep space behind the sign-in page, drawn on one canvas: three layers of
- * drifting stars, faint dust clouds, fine dust, a few tumbling asteroids and
+ * drifting stars, fine dust, a few tumbling asteroids and
  * now and then a shooting star. Stars and dust that pass near the black hole
  * bend around it, the way its gravity bends light, and some dust is pulled in.
  *
@@ -114,7 +114,6 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   let streaks: Streak[] = [];
   let collapses: Collapse[] = [];
   let swallows: Swallow[] = [];
-  let clouds: { canvas: HTMLCanvasElement; x: number; y: number; vx: number; size: number }[] = [];
   let nextStreak = 2.5;
   // A rock is sent into the black hole every few seconds, so one is always
   // about to be swallowed. Add ?swallow=1 to the address to see it every 2 seconds.
@@ -188,13 +187,6 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
     );
     motes = Array.from({ length: Math.round(90 * amount) }, () => newMote(true));
     rocks = Array.from({ length: isSmall ? 3 : 8 }, (_, index) => newRock(index, true));
-    clouds = Array.from({ length: 4 }, (_, index) => ({
-      canvas: cloud(index),
-      x: random(),
-      y: 0.15 + random() * 0.7,
-      vx: (random() - 0.5) * 0.004,
-      size: 0.5 + random() * 0.5,
-    }));
   }
 
   function newMote(anywhere: boolean): Mote {
@@ -269,26 +261,6 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
     return Math.min(1, Math.max(dx, dy));
   }
 
-  /** A soft cloud of dust, drawn once and reused. */
-  function cloud(index: number) {
-    const size = 512;
-    const piece = document.createElement("canvas");
-    piece.width = piece.height = size;
-    const c = piece.getContext("2d")!;
-    for (let i = 0; i < 14; i++) {
-      const x = size / 2 + (random() - 0.5) * size * 0.55;
-      const y = size / 2 + (random() - 0.5) * size * 0.35;
-      const r = size * (0.08 + random() * 0.2);
-      const shade = index % 2 ? "205, 210, 222" : "190, 190, 196";
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${shade}, ${0.006 + random() * 0.008})`);
-      g.addColorStop(1, `rgba(${shade}, 0)`);
-      c.fillStyle = g;
-      c.fillRect(0, 0, size, size);
-    }
-    return piece;
-  }
-
   /** Where something at (x, y) appears: light passing the hole bends outwards. */
   function lensed(x: number, y: number): [number, number, number] {
     const dx = x - hole.x;
@@ -308,15 +280,6 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
     last = now;
     const time = now / 1000;
     ctx.clearRect(0, 0, width, height);
-
-    // Dust clouds, very slow.
-    for (const c of clouds) {
-      c.x += c.vx * seconds;
-      if (c.x > 1.3) c.x = -0.3;
-      if (c.x < -0.3) c.x = 1.3;
-      const size = Math.max(width, height) * c.size * 0.8;
-      ctx.drawImage(c.canvas, c.x * width - size / 2, c.y * height - size / 2, size, size);
-    }
 
     // Stars, the nearer layers drifting faster.
     for (const star of stars) {
