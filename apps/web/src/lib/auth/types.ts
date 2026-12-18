@@ -40,7 +40,8 @@ export interface AuthService {
   /** True for the pretend version, so pages can say so. */
   readonly isDemo: boolean;
   currentAccount(): Promise<Account | null>;
-  signUp(input: { name: string; email: string; password: string }): Promise<AuthResult<{ account: Account; demoEmail?: DemoEmail }>>;
+  /** Without a name, one is made from the part of the email before the @. */
+  signUp(input: { name?: string; email: string; password: string }): Promise<AuthResult<{ account: Account; demoEmail?: DemoEmail }>>;
   signIn(input: { email: string; password: string }): Promise<AuthResult<Account>>;
   /** For sign-in by emailed link, where there is no password. */
   signInWithoutPassword(email: string): Promise<AuthResult<Account>>;

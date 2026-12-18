@@ -132,7 +132,7 @@ export const mockAuth: AuthService = {
     }
     const stored: Stored = {
       id: createId(),
-      name: name.trim() || nameFromEmail(email),
+      name: name?.trim() || nameFromEmail(email),
       email: email.trim(),
       isEmailVerified: false,
       created_at: new Date().toISOString(),
