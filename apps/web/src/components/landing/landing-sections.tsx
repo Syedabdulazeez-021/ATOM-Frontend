@@ -4,7 +4,7 @@ import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "r
 import Link from "next/link";
 import { Check, ChevronDown, Pencil, Square, Quote, ExternalLink, Sparkles, Eye, Route, ShieldCheck, History, Hand, MessagesSquare, Share2, MessageCircleHeart } from "lucide-react";
 import { Logo } from "@/components/atom/logo";
-import { usePinnedStep, usePlayedSteps, useScrollScenes, words } from "@/lib/motion/use-scroll-scenes";
+import { useArrivalSteps, usePinnedStep, useScrollScenes, words } from "@/lib/motion/use-scroll-scenes";
 import { ScreenGallery } from "./screen-gallery";
 import b from "./buttons.module.css";
 import s from "./sections.module.css";
@@ -14,7 +14,7 @@ const v = (vars: Record<string, string | number>) => vars as CSSProperties;
 /**
  * Everything below the first screen. Some parts move with the scroll, like the
  * words that light up one by one. Others play by themselves once they are in
- * view, like the new route and the keep, revise or stop board. The example conversations are made up, and say so.
+ * view, like the constellation and the keep, revise or stop board. The example conversations are made up, and say so.
  */
 export function LandingSections() {
   const root = useRef<HTMLDivElement>(null);
@@ -333,9 +333,68 @@ function StepFinding({ active }: { active: boolean }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Change direction: the new route draws itself when it comes into view. */
+/* Change direction: a constellation that draws itself in view.        */
 
-const newRoute = "M30 150 C 200 150, 300 150, 460 150 C 560 150, 600 70, 700 64 S 880 60, 970 60";
+/** The sky the route is drawn on, in the SVG's own units. */
+const SKY = { w: 1000, h: 340 };
+
+/** [x, y, size, when it lights up in seconds]. Size 3 stars get a sparkle. */
+type Star = readonly [x: number, y: number, size: 1 | 2 | 3, at: number];
+
+/** From the goal, through the moment you say "actually", to the new place. */
+const mainStars: Star[] = [
+  [40, 225, 3, 0.2],
+  [150, 150, 2, 0.45],
+  [265, 192, 2, 0.65],
+  [370, 112, 2, 0.9],
+  [470, 170, 3, 1.1],
+  [565, 92, 2, 1.4],
+  [668, 128, 2, 1.6],
+  [752, 58, 2, 1.8],
+  [862, 98, 2, 2],
+  [960, 48, 3, 2.25],
+];
+
+/** Where the first plan was heading. Stays faint. */
+const oldStars: Star[] = [
+  [590, 222, 1, 0.3],
+  [705, 196, 1, 0.4],
+  [822, 250, 1, 0.5],
+  [960, 226, 1, 0.6],
+];
+
+/** Side stars, so the route reads as a constellation and not a chart. */
+const sideStars: Star[] = [
+  [212, 62, 1, 1],
+  [228, 284, 1, 1.1],
+  [428, 30, 1, 1.4],
+  [778, 168, 1, 2.1],
+];
+
+const line = (points: (readonly [number, number, ...unknown[]])[]) =>
+  points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
+
+const mainLine = line(mainStars);
+const oldLine = line([mainStars[4], ...oldStars]);
+const sideLines = [
+  line([mainStars[1], sideStars[0], mainStars[3]]),
+  line([mainStars[2], sideStars[1]]),
+  line([mainStars[3], sideStars[2]]),
+  line([mainStars[6], sideStars[3], mainStars[8]]),
+];
+
+function StarDot({ star: [x, y, size, at], isOld }: { star: Star; isOld?: boolean }) {
+  return (
+    <span
+      className={s.star}
+      data-size={size}
+      data-old={isOld || undefined}
+      style={v({ left: `${(x / SKY.w) * 100}%`, top: `${(y / SKY.h) * 100}%`, "--at": `${at}s`, "--x": x })}
+    >
+      <span />
+    </span>
+  );
+}
 
 function DirectionSection() {
   return (
@@ -359,29 +418,39 @@ function DirectionSection() {
           running adapts to it. Nothing starts over from scratch.
         </p>
       </div>
-      <div data-play className={s.route}>
-        <svg viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <path className={s["route-old"]} pathLength={1} d="M30 150 C 200 150, 300 150, 460 150 S 760 150, 970 150" />
+      <div
+        data-play
+        className={s.route}
+        role="img"
+        aria-label="A constellation: the route leaves your goal, turns where you say 'actually, make it 5 days', and leads to a new place"
+      >
+        <svg viewBox={`0 0 ${SKY.w} ${SKY.h}`} aria-hidden="true">
+          <path className={s["route-old"]} d={oldLine} />
+          {sideLines.map((d, i) => (
+            <path key={d} className={s["route-side"]} d={d} style={v({ "--i": i })} />
+          ))}
           {/* The glow is a wide, faint copy of the line: smoother than a blur. */}
-          <path className={`${s["route-new"]} ${s["route-glow"]}`} pathLength={1} d={newRoute} />
-          <path className={s["route-new"]} pathLength={1} d={newRoute} />
-          <circle r="5" className={s["route-atom"]} style={{ offsetPath: `path("${newRoute}")` }} />
-          <circle cx="30" cy="150" r="7" className={s["route-start"]} />
-          <circle cx="460" cy="150" r="9" className={s["route-turn"]} />
-          <circle cx="970" cy="60" r="7" className={s["route-end"]} />
+          <path className={`${s["route-new"]} ${s["route-glow"]}`} pathLength={1} d={mainLine} />
+          <path className={s["route-new"]} pathLength={1} d={mainLine} />
+          <circle r="4" className={s["route-atom"]} style={{ offsetPath: `path("${mainLine}")` }} />
         </svg>
-        <div className={s["route-notes"]}>
-          <span>Your goal</span>
-          <span className={s["route-say"]}>&ldquo;Actually, make it 5 days&rdquo;</span>
-          <span>Where you&apos;re going now</span>
-        </div>
+        {oldStars.map((star) => (
+          <StarDot key={star[0]} star={star} isOld />
+        ))}
+        {[...mainStars, ...sideStars].map((star) => (
+          <StarDot key={star[0]} star={star} />
+        ))}
+        <span className={s["route-note"]} data-at="goal">Your goal</span>
+        <span className={s["route-note"]} data-at="say">&ldquo;Actually, make it 5 days&rdquo;</span>
+        <span className={s["route-note"]} data-at="new">Where you&apos;re going now</span>
+        <span className={s["route-note"]} data-at="old">The first plan</span>
       </div>
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Keep, revise, stop: plays through a real change, like a short video. */
+/* Keep, revise, stop: a real change, loaded in one go on arrival.    */
 
 const board = [
   {
@@ -419,13 +488,13 @@ const actionIcon = { keep: Check, revise: Pencil, stop: Square };
 
 function KeepReviseStop() {
   const scene = useRef<HTMLDivElement>(null);
-  const step = usePlayedSteps(scene, 6);
+  const step = useArrivalSteps(scene, 6);
   // 0: running. 1: the message. 2-5: one decision each.
   const said = step >= 1;
   return (
     <section className={s.section} aria-labelledby="krs-title">
-      <div ref={scene} className={`${s.pin} ${s["pin-film"]}`}>
-        <div className={s.sticky}>
+      <div ref={scene}>
+        <div className={s["krs-stage"]}>
           <div className={s["krs-head"]}>
             <p className={s.label}>Keep, revise or stop</p>
             <h2 id="krs-title">

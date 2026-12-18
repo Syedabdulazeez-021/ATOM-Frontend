@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { prefersLessMotion } from "@/lib/preferences";
 
 /**
@@ -166,48 +166,36 @@ export function usePinnedStep(scene: RefObject<HTMLElement | null>, count: numbe
 }
 
 /**
- * Plays `count` steps by itself, like a video: forward while the scene fills
- * the screen, and quickly backward when the page scrolls on, in either
- * direction. Coming back plays it again.
+ * Runs through `count` steps in one quick go when the scene arrives, each a
+ * moment after the last, so all its changes load together. They stay in place
+ * afterwards, also on the way back up. Only once the scene is below the screen
+ * again does it start over for the next arrival.
  */
-export function usePlayedSteps(
-  scene: RefObject<HTMLElement | null>,
-  count: number,
-  { forward = 850, backward = 130 } = {},
-) {
+export function useArrivalSteps(scene: RefObject<HTMLElement | null>, count: number, gap = 110) {
   const [step, setStep] = useState(0);
-  const at = useRef(0);
   useEffect(() => {
     const el = scene.current;
     if (!el) return;
-    const show = (next: number) => {
-      at.current = next;
-      setStep(next);
-    };
-    if (prefersLessMotion()) {
-      show(count - 1);
-      return;
-    }
     let isOn = false;
     let frame = 0;
     let timer = 0;
-    const tick = () => {
-      const next = at.current + (isOn ? 1 : -1);
-      if (next < 0 || next > count - 1) return;
-      show(next);
-      timer = window.setTimeout(tick, isOn ? forward : backward);
+    const load = (next: number) => {
+      setStep(next);
+      if (next < count - 1) timer = window.setTimeout(() => load(next + 1), gap);
     };
     const check = () => {
       frame = 0;
-      const box = el.getBoundingClientRect();
+      const top = el.getBoundingClientRect().top;
       const vh = window.innerHeight;
-      // Where the scene doesn't hold still (phones), its end stays readable for longer.
-      const isHeld = box.height > vh * 1.6;
-      const fills = box.top < vh * 0.3 && box.bottom > vh * (isHeld ? 0.78 : 0.35);
-      if (fills === isOn) return;
-      isOn = fills;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(tick, isOn ? 500 : 0);
+      if (!isOn && top < vh * 0.4) {
+        isOn = true;
+        if (prefersLessMotion()) setStep(count - 1);
+        else timer = window.setTimeout(() => load(1), 120);
+      } else if (isOn && top > vh) {
+        isOn = false;
+        window.clearTimeout(timer);
+        setStep(0);
+      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -221,7 +209,7 @@ export function usePlayedSteps(
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [scene, count, forward, backward]);
+  }, [scene, count, gap]);
   return step;
 }
 
