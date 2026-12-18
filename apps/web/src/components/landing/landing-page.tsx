@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/atom/logo";
+import { useSmoothScroll } from "@/lib/motion/use-smooth-scroll";
 import { HeroVideo } from "./hero-video";
 import { HeroWave } from "./hero-wave";
 import { LandingSections } from "./landing-sections";
@@ -27,6 +28,7 @@ const cx = (...names: (string | undefined | false)[]) => names.filter(Boolean).j
 export function LandingPage({ fontClasses }: { fontClasses: string }) {
   const root = useRef<HTMLDivElement>(null);
   const [isPastHero, setIsPastHero] = useState(false);
+  useSmoothScroll();
 
   // Each part stays put once it has come in. If animations don't run at all,
   // show everything at once, so the page is never empty.
