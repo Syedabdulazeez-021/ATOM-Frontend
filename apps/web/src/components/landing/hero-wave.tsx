@@ -68,6 +68,10 @@ const POP_REACH = 260;
 const POP = 1500;
 const POP_SECONDS = 0.9;
 
+/** The share of atoms lit on the landing page's first screen. The video there has
+    white dots of its own, so the rest come in while scrolling past it. */
+const FIRST_SCREEN = 0.16;
+
 const VERTEX = `
 attribute vec4 a;
 uniform vec2 u;
@@ -96,7 +100,8 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
 
   const lessMotion = prefersLessMotion();
   const isSmall = window.matchMedia("(max-width: 640px)").matches;
-  const count = isSmall ? 950 : 2800;
+  // Few on the account pages, where they should stay behind the card.
+  const count = reactTo === "click" ? (isSmall ? 150 : 420) : isSmall ? 950 : 2800;
   const atoms = createAtoms(count, isSmall);
   const vertices = new Float32Array(count * 4);
 
@@ -161,6 +166,7 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
     // Full light on the first screen, calmer behind the words further down.
     const past = clamp(scroll / (height * 0.9));
     const strength = 1 - past * 0.5;
+    const lit = reactTo === "click" ? 2 : FIRST_SCREEN + past * (1.1 - FIRST_SCREEN);
 
     // How much the atoms have come together into the ring.
     let target = 0;
@@ -265,11 +271,12 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
       atoms[at + VX] = vx;
       atoms[at + VY] = vy;
 
+      const shown = clamp((lit - i / count) * 12);
       const out = i * 4;
       vertices[out] = hx + ox;
       vertices[out + 1] = hy + oy;
       vertices[out + 2] = atoms[at + SIZE] * (1 + near * 0.9);
-      vertices[out + 3] = Math.min(1, shine + near * 0.6);
+      vertices[out + 3] = Math.min(1, shine + near * 0.6) * shown;
     }
 
     pop.isNew = false;
