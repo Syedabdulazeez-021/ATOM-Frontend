@@ -100,8 +100,8 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
 
   const lessMotion = prefersLessMotion();
   const isSmall = window.matchMedia("(max-width: 640px)").matches;
-  // Few on the account pages, where they should stay behind the card.
-  const count = reactTo === "click" ? (isSmall ? 150 : 420) : isSmall ? 950 : 2800;
+  // About a third fewer on the account pages, where they share the sky with asteroids.
+  const count = reactTo === "click" ? (isSmall ? 620 : 1800) : isSmall ? 950 : 2800;
   const atoms = createAtoms(count, isSmall);
   const vertices = new Float32Array(count * 4);
 

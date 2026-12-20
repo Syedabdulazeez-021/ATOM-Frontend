@@ -17,7 +17,10 @@ import { prefersLessMotion } from "@/lib/preferences";
  * the page has an element marked `[data-space-full]`, such as the big black hole
  * on sign-in or on an empty chat. That keeps it quiet behind a conversation.
  */
-export function SpaceScene() {
+export function SpaceScene({ hasStars = true }: {
+  /** Turn off where the page already has its own stars; everything else stays. */
+  hasStars?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
 
@@ -25,8 +28,8 @@ export function SpaceScene() {
     const element = canvas.current;
     const frontElement = front.current;
     if (!element || !frontElement) return;
-    return startSpace(element, frontElement);
-  }, []);
+    return startSpace(element, frontElement, hasStars);
+  }, [hasStars]);
 
   return (
     <>
@@ -90,7 +93,7 @@ const LAYERS = [
   { count: 40, speed: 0.9, size: [0.9, 1.6], light: [0.6, 1] },
 ] as const;
 
-function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
+function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement, hasStars: boolean) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const ctx = context;
@@ -123,7 +126,7 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   let isCalm = false;
   function checkCalm() {
     const wasCalm = isCalm;
-    isCalm = !document.querySelector("[data-space-full]");
+    isCalm = !onScreen("[data-space-full]");
     if (isCalm !== wasCalm) canvas.style.opacity = isCalm ? "0.55" : "";
   }
   let frame = 0;
@@ -139,7 +142,7 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
     ctx.imageSmoothingQuality = "high";
     placeFront();
     findHole();
-    if (!stars.length) populate();
+    if (!rocks.length) populate();
   }
 
   /** The front canvas only covers the black hole and a little around it, so it costs little. */
@@ -162,7 +165,7 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   }
 
   function findHole() {
-    const box = document.querySelector("[data-black-hole]")?.getBoundingClientRect();
+    const box = onScreen("[data-black-hole]")?.getBoundingClientRect();
     if (!box) return;
     // The hole's shadow, measured on the picture: centred, about a ninth as wide.
     hole = {
@@ -175,7 +178,8 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
   }
 
   function populate() {
-    stars = LAYERS.flatMap((layer, index) =>
+    const layers = hasStars ? LAYERS : [];
+    stars = layers.flatMap((layer, index) =>
       Array.from({ length: Math.round(layer.count * amount) }, () => ({
         x: random(),
         y: random(),
@@ -758,6 +762,11 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement) {
     window.removeEventListener("resize", resize);
     document.removeEventListener("visibilitychange", onVisibility);
   };
+}
+
+/** The first match that is showing. A page left by a link stays in the document, hidden. */
+function onScreen(selector: string) {
+  return [...document.querySelectorAll(selector)].find((element) => element.getClientRects().length > 0);
 }
 
 function between([low, high]: readonly [number, number], t: number) {
