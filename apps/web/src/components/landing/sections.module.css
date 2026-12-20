@@ -8,25 +8,7 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Soft pools of cool light down the page, behind the atoms' glow and the words,
-   so no stretch is plain black. Painted once; nothing here moves. */
-.sections::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(760px 620px at 84% 5%, rgba(158, 178, 226, 0.13), transparent 70%),
-    radial-gradient(820px 700px at 8% 17%, rgba(196, 204, 226, 0.09), transparent 70%),
-    radial-gradient(900px 760px at 88% 31%, rgba(142, 166, 222, 0.12), transparent 70%),
-    radial-gradient(900px 700px at 12% 44%, rgba(176, 190, 226, 0.12), transparent 70%),
-    radial-gradient(860px 760px at 80% 58%, rgba(190, 200, 226, 0.09), transparent 70%),
-    radial-gradient(1000px 820px at 22% 72%, rgba(146, 168, 222, 0.12), transparent 70%),
-    radial-gradient(900px 760px at 86% 86%, rgba(176, 190, 226, 0.1), transparent 70%);
-  pointer-events: none;
-}
-
-/* Glass without the live blur: behind these cards is only soft light and small
+/* Glass without the live blur: behind these cards are only small
    atoms, and blurring that again for every card on every scroll was slow. */
 .sections :global(.glass-panel) {
   -webkit-backdrop-filter: none;
@@ -871,17 +853,6 @@
   position: relative;
   container-type: inline-size;
   aspect-ratio: 640 / 500;
-}
-
-/* A breath of light behind the figure, so it sits in the sky. */
-.sky::before {
-  content: "";
-  position: absolute;
-  inset: -6% -4%;
-  background:
-    radial-gradient(33% 32% at 35% 64%, rgba(176, 194, 240, 0.11), transparent),
-    radial-gradient(29% 30% at 70% 36%, rgba(190, 204, 244, 0.11), transparent);
-  pointer-events: none;
 }
 
 /* The whole figure turns a hair, like the night sky. */

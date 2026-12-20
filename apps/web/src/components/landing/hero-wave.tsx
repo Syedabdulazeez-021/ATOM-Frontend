@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { prefersLessMotion } from "@/lib/preferences";
+import s from "./hero-wave.module.css";
 
 /**
  * The small atoms behind the whole landing page.
@@ -15,17 +16,29 @@ import { prefersLessMotion } from "@/lib/preferences";
  * Drawn with WebGL in a single call, so thousands of atoms stay smooth. Purely
  * decorative, and it never takes pointer events. People who ask for less motion
  * get one still picture.
+ *
+ * `isCalm` is for pages with a form: a few atoms that barely move and take no
+ * notice of the cursor, clicks or scrolling.
+ *
+ * The space behind is black. A soft light shows only around atoms that are being
+ * moved, and fades once they are left alone.
  */
-export function HeroWave({ className }: { className?: string }) {
+export function HeroWave({ className, isCalm = false }: { className?: string; isCalm?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const light = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const element = canvas.current;
-    if (!element) return;
-    return startAtoms(element);
-  }, []);
+    if (!element || !light.current) return;
+    return startAtoms(element, light.current, isCalm);
+  }, [isCalm]);
 
-  return <canvas ref={canvas} aria-hidden="true" className={className} />;
+  return (
+    <div aria-hidden="true" className={className}>
+      <div ref={light} className={s.light} />
+      <canvas ref={canvas} className={s.canvas} />
+    </div>
+  );
 }
 
 /** Numbers kept for each atom, side by side in one array. */
@@ -50,6 +63,10 @@ const PUSH = 6200;
 const SPRING = 34;
 const DAMPING = 6.4;
 
+/** The share of atoms lit on the landing page's first screen. The video there has
+    white dots of its own, so the rest come in while scrolling past it. */
+const FIRST_SCREEN = 0.16;
+
 const VERTEX = `
 attribute vec4 a;
 uniform vec2 u;
@@ -72,13 +89,16 @@ void main() {
   gl_FragColor = vec4(vec3(0.89, 0.92, 0.98) * light, light);
 }`;
 
-function startAtoms(canvas: HTMLCanvasElement) {
+function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, isCalm: boolean) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return;
 
   const lessMotion = prefersLessMotion();
   const isSmall = window.matchMedia("(max-width: 640px)").matches;
-  const count = isSmall ? 950 : 2800;
+  // Calm pages share the sky with asteroids, so a few are enough.
+  const count = isCalm ? (isSmall ? 220 : 600) : isSmall ? 950 : 2800;
+  /** How far atoms sway round their place. */
+  const sway = isCalm ? 0.12 : 1;
   const atoms = createAtoms(count, isSmall);
   const vertices = new Float32Array(count * 4);
 
@@ -91,7 +111,10 @@ function startAtoms(canvas: HTMLCanvasElement) {
   let gather = 0;
   const ring = { x: 0, y: 0, r: 1 };
   const pointer = { x: 0, y: 0, strength: 0, isOver: false };
-  const gatherAt = document.querySelector<HTMLElement>("[data-gather]");
+  /** The light around moved atoms: `energy` grows with movement and fades at rest. */
+  const glow = { x: 0, y: 0, energy: 0 };
+  // Only on the landing page itself. It can still be in the document, hidden, behind others.
+  const gatherAt = canvas.parentElement?.parentElement?.querySelector<HTMLElement>("[data-gather]") ?? null;
 
   let uSize: WebGLUniformLocation | null = null;
   let uDensity: WebGLUniformLocation | null = null;
@@ -139,6 +162,7 @@ function startAtoms(canvas: HTMLCanvasElement) {
     // Full light on the first screen, calmer behind the words further down.
     const past = clamp(scroll / (height * 0.9));
     const strength = 1 - past * 0.5;
+    const lit = isCalm ? 2 : FIRST_SCREEN + past * (1.1 - FIRST_SCREEN);
 
     // How much the atoms have come together into the ring.
     let target = 0;
@@ -154,8 +178,16 @@ function startAtoms(canvas: HTMLCanvasElement) {
 
     if (!pointer.isOver) pointer.strength *= Math.exp(-dt * 5);
     const isPushing = pointer.strength > 0.01;
+    glow.energy *= Math.exp(-dt * 1.9);
+    if (glow.energy > 0.005) {
+      const ease = 1 - Math.exp(-dt * 11);
+      glow.x += (pointer.x - glow.x) * ease;
+      glow.y += (pointer.y - glow.y) * ease;
+      light.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0)`;
+      light.style.opacity = String(glow.energy);
+    } else light.style.opacity = "0";
     // Scrolling tugs at the atoms; near ones feel it more.
-    const tug = Math.max(-90, Math.min(90, moved)) * 2.2;
+    const tug = isCalm ? 0 : Math.max(-90, Math.min(90, moved)) * 2.2;
     const damping = Math.exp(-DAMPING * dt);
     const tall = height * 1.16;
 
@@ -167,25 +199,25 @@ function startAtoms(canvas: HTMLCanvasElement) {
       // Home: a place on a slow wave that covers the whole screen.
       const u = atoms[at + HX];
       const swell = Math.sin(u * 7.5 + time * 0.55 + atoms[at + HY] * 2.4);
-      let hx = u * width * 1.08 - width * 0.04 + Math.sin(time * 0.32 + phase) * 16 * depth;
+      let hx = u * width * 1.08 - width * 0.04 + Math.sin(time * 0.32 + phase) * 16 * depth * sway;
       // Near atoms pass by faster than far ones. They come back in at the other edge.
       let down = atoms[at + HY] * tall - scroll * (0.05 + depth * 0.16);
       down -= Math.floor(down / tall) * tall;
-      let hy = down - height * 0.08 + swell * (16 + depth * 34) + Math.sin(time * 0.7 + phase) * 7;
-      let light = atoms[at + LIGHT] * (0.62 + 0.38 * swell) * strength;
+      let hy = down - height * 0.08 + (swell * (16 + depth * 34) + Math.sin(time * 0.7 + phase) * 7) * sway;
+      let shine = atoms[at + LIGHT] * (0.62 + 0.38 * swell) * strength;
 
       if (pull > 0.001) {
         const off = atoms[at + RING];
         if (off === OUT) {
-          light *= 1 - pull * 0.35;
+          shine *= 1 - pull * 0.35;
         } else {
           const angle = atoms[at + ANGLE] + time * 0.05;
           const radius = ring.r * (1 + off);
           hx += (ring.x + Math.cos(angle) * radius - hx) * pull;
           hy += (ring.y + Math.sin(angle) * radius - hy) * pull;
           // Brightest at the top right, like the light in the logo.
-          const glow = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.cos(angle + Math.PI / 4), 2);
-          light += (glow * (0.35 + depth * 0.65) - light) * pull;
+          const bright = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.cos(angle + Math.PI / 4), 2);
+          shine += (bright * (0.35 + depth * 0.65) - shine) * pull;
         }
       }
 
@@ -216,11 +248,12 @@ function startAtoms(canvas: HTMLCanvasElement) {
       atoms[at + VX] = vx;
       atoms[at + VY] = vy;
 
+      const shown = clamp((lit - i / count) * 12);
       const out = i * 4;
       vertices[out] = hx + ox;
       vertices[out + 1] = hy + oy;
       vertices[out + 2] = atoms[at + SIZE] * (1 + near * 0.9);
-      vertices[out + 3] = Math.min(1, light + near * 0.6);
+      vertices[out + 3] = Math.min(1, shine + near * 0.6) * shown;
     }
 
     gl!.uniform2f(uSize, width, height);
@@ -247,6 +280,14 @@ function startAtoms(canvas: HTMLCanvasElement) {
 
   function onMove(event: PointerEvent) {
     if (event.pointerType === "touch") return;
+    if (glow.energy < 0.02) {
+      glow.x = event.clientX;
+      glow.y = event.clientY;
+    }
+    if (pointer.isOver) {
+      const distance = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+      glow.energy = Math.min(1, glow.energy + distance / 420);
+    }
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     pointer.isOver = true;
@@ -272,7 +313,7 @@ function startAtoms(canvas: HTMLCanvasElement) {
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
   const page = document.documentElement;
-  window.addEventListener("pointermove", onMove, { passive: true });
+  if (!isCalm) window.addEventListener("pointermove", onMove, { passive: true });
   page.addEventListener("pointerleave", onLeave);
   document.addEventListener("visibilitychange", start);
   canvas.addEventListener("webglcontextlost", onLost);
