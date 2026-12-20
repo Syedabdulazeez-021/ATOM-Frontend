@@ -18,6 +18,13 @@ import { prefersLessMotion } from "@/lib/preferences";
  * - `data-scene="pin"`: for a tall box with a sticky child. 0 when its top
  *   reaches the top of the screen, 1 when its bottom reaches the bottom.
  *
+ * `--p` glides to its place instead of jumping with every notch of the mouse
+ * wheel, so scroll-driven movement looks fluid.
+ *
+ * Every element with `data-play` gets `data-playing` while it is in view, for
+ * movement that runs by itself, like a short film. It starts over each time the
+ * element comes back.
+ *
  * Every element with `data-reveal` gets `data-shown` the first time it comes
  * into view, so CSS can slide it in. Give it `style={{ "--i": n }}` to delay
  * it after its neighbours.
@@ -31,10 +38,12 @@ export function useScrollScenes(root: RefObject<HTMLElement | null>) {
     const reduced = { matches: prefersLessMotion() };
     const scenes = [...host.querySelectorAll<HTMLElement>("[data-scene]")];
     const reveals = [...host.querySelectorAll<HTMLElement>("[data-reveal]")];
+    const films = [...host.querySelectorAll<HTMLElement>("[data-play]")];
 
     if (reduced.matches) {
       scenes.forEach((el) => el.style.setProperty("--p", "1"));
       reveals.forEach((el) => el.setAttribute("data-shown", ""));
+      films.forEach((el) => el.setAttribute("data-playing", ""));
       host.setAttribute("data-still", "");
       return;
     }
@@ -47,17 +56,32 @@ export function useScrollScenes(root: RefObject<HTMLElement | null>) {
           watcher.unobserve(entry.target);
         }
       },
-      { rootMargin: "0px 0px -10% 0px", threshold: 0.12 },
+      { rootMargin: "0px 0px -4% 0px", threshold: 0.05 },
     );
     reveals.forEach((el) => watcher.observe(el));
 
+    const projector = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio >= 0.4) entry.target.setAttribute("data-playing", "");
+          else if (!entry.isIntersecting) entry.target.removeAttribute("data-playing");
+        }
+      },
+      { threshold: [0, 0.4] },
+    );
+    films.forEach((el) => projector.observe(el));
+
+    const now = scenes.map(() => -1);
     let frame = 0;
-    const update = () => {
-      frame = 0;
+    let last = 0;
+    const update = (time: number) => {
       const vh = window.innerHeight;
-      for (const el of scenes) {
+      // After a rest, start from one normal picture's worth of time.
+      const dt = last ? Math.min((time - last) / 1000, 0.05) : 1 / 60;
+      const glide = 1 - Math.exp(-dt * 16);
+      // Read every place first, then write, so the browser measures only once.
+      const targets = scenes.map((el) => {
         const box = el.getBoundingClientRect();
-        if (box.bottom < -vh || box.top > vh * 2) continue;
         const mode = el.dataset.scene;
         let p: number;
         if (mode === "pin") {
@@ -68,18 +92,30 @@ export function useScrollScenes(root: RefObject<HTMLElement | null>) {
         } else {
           p = (vh - box.top) / (vh + box.height);
         }
-        el.style.setProperty("--p", Math.min(1, Math.max(0, p)).toFixed(4));
-      }
+        return Math.min(1, Math.max(0, p));
+      });
+      let isMoving = false;
+      targets.forEach((target, i) => {
+        if (now[i] === target) return;
+        const gap = target - now[i];
+        const isThere = now[i] < 0 || Math.abs(gap) < 0.0005;
+        now[i] = isThere ? target : now[i] + gap * glide;
+        if (!isThere) isMoving = true;
+        scenes[i].style.setProperty("--p", now[i].toFixed(4));
+      });
+      last = isMoving ? time : 0;
+      frame = isMoving ? requestAnimationFrame(update) : 0;
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-    update();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(frame);
       watcher.disconnect();
+      projector.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -127,6 +163,54 @@ export function usePinnedStep(scene: RefObject<HTMLElement | null>, count: numbe
   }
 
   return { step, goTo };
+}
+
+/**
+ * Runs through `count` steps in one quick go when the scene arrives, each a
+ * moment after the last, so all its changes load together. They stay in place
+ * afterwards, also on the way back up. Only once the scene is below the screen
+ * again does it start over for the next arrival.
+ */
+export function useArrivalSteps(scene: RefObject<HTMLElement | null>, count: number, gap = 110) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const el = scene.current;
+    if (!el) return;
+    let isOn = false;
+    let frame = 0;
+    let timer = 0;
+    const load = (next: number) => {
+      setStep(next);
+      if (next < count - 1) timer = window.setTimeout(() => load(next + 1), gap);
+    };
+    const check = () => {
+      frame = 0;
+      const top = el.getBoundingClientRect().top;
+      const vh = window.innerHeight;
+      if (!isOn && top < vh * 0.4) {
+        isOn = true;
+        if (prefersLessMotion()) setStep(count - 1);
+        else timer = window.setTimeout(() => load(1), 120);
+      } else if (isOn && top > vh) {
+        isOn = false;
+        window.clearTimeout(timer);
+        setStep(0);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [scene, count, gap]);
+  return step;
 }
 
 /** Splits a sentence into words for the "light up word by word" effect. */

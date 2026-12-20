@@ -1,0 +1,135 @@
+/* The landing page's buttons: polished glass. `solid` is pearl, `glass` is clear.
+   Hover lifts with `translate`, so it never fights entrance motion on `transform`. */
+
+.btn {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--btn-h, 46px);
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--btn, 15px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    translate 0.5s var(--ease),
+    scale 0.5s var(--ease),
+    border-color 0.5s var(--ease),
+    background-color 0.5s var(--ease),
+    box-shadow 0.5s var(--ease);
+}
+
+/* The gloss: light caught on the curved top half. */
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 46%;
+  z-index: -1;
+  border-radius: 999px 999px 60% 60% / 999px 999px 22% 22%;
+  background: linear-gradient(to bottom, var(--gloss), transparent);
+  opacity: 0.75;
+  transition: opacity 0.5s var(--ease);
+  pointer-events: none;
+}
+
+/* A soft shine that glides across once. */
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(112deg, transparent 28%, var(--shine) 50%, transparent 72%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+.solid {
+  --gloss: rgba(255, 255, 255, 0.95);
+  --shine: rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #fbfcff 0%, #e6e9ef 44%, #cfd4dd 66%, #eceff4 100%);
+  color: #0c0d10;
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -6px 12px -6px rgba(255, 255, 255, 0.9),
+    0 8px 24px -12px rgba(200, 214, 255, 0.45);
+}
+
+.glass {
+  --gloss: rgba(255, 255, 255, 0.2);
+  --shine: rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.055);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -8px 16px -10px rgba(255, 255, 255, 0.22),
+    0 10px 30px -16px rgba(0, 0, 0, 0.9);
+}
+
+.small {
+  height: 36px;
+  padding: 0 18px;
+  font-size: 13.5px;
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    translate: 0 -3px;
+  }
+  .btn:hover::before {
+    opacity: 1;
+  }
+  .btn:hover::after {
+    transform: translateX(110%);
+    transition: transform 0.9s var(--ease);
+  }
+  .solid:hover {
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      inset 0 -6px 12px -6px #ffffff,
+      0 16px 40px -12px rgba(200, 214, 255, 0.7);
+  }
+  .glass:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(230, 236, 255, 0.5);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -8px 16px -10px rgba(255, 255, 255, 0.35),
+      0 16px 40px -14px rgba(190, 206, 255, 0.4);
+  }
+}
+
+.btn:active {
+  translate: 0 0;
+  scale: 0.97;
+  transition-duration: 0.12s;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn::before,
+  .btn:hover::after {
+    transition: none;
+  }
+  .btn:hover {
+    translate: none;
+  }
+}

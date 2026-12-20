@@ -3,22 +3,22 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/atom/logo";
-import { LandingSections } from "./landing-sections";
+import { useSmoothScroll } from "@/lib/motion/use-smooth-scroll";
+import { HeroVideo } from "./hero-video";
 import { HeroWave } from "./hero-wave";
+import { LandingSections } from "./landing-sections";
+import b from "./buttons.module.css";
 import s from "./landing.module.css";
-
-/** The original, used only when the copies in `public/landing` are missing. */
-const HERO_VIDEO_FALLBACK =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260818_072341_50851634-bbc3-4c33-9acc-7647d4db44aa.mp4";
 
 /** A demo conversation, so visitors can see ATOM at work. */
 const DEMO_PATH = "/c/workshop";
 
+/** In the glass bar that slides in after the first screen. */
 const navLinks = [
-  { label: "How it works", href: "#how-it-works", motion: s["appear--scale"], delay: "0.16s" },
-  { label: "Features", href: "#features", motion: s["appear--soft"], delay: "0.28s" },
-  { label: "FAQs", href: "#faqs", motion: s["appear--scale"], delay: "0.40s" },
-  { label: "About", href: "#about", motion: s["appear--soft"], delay: "0.52s" },
+  { label: "About", href: "#about" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Features", href: "#features" },
+  { label: "FAQs", href: "#faqs" },
 ];
 
 const delay = (d: string) => ({ "--d": d }) as CSSProperties;
@@ -27,8 +27,8 @@ const cx = (...names: (string | undefined | false)[]) => names.filter(Boolean).j
 /** What visitors see first: one full screen, then more about ATOM as they scroll. */
 export function LandingPage({ fontClasses }: { fontClasses: string }) {
   const root = useRef<HTMLDivElement>(null);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPastHero, setIsPastHero] = useState(false);
+  useSmoothScroll();
 
   // Each part stays put once it has come in. If animations don't run at all,
   // show everything at once, so the page is never empty.
@@ -49,13 +49,23 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // The video darkens as the page scrolls past the first screen.
+  // The first screen hands over to the next: --dim runs from 0 to 1 on the few
+  // parts that use it. Never on the whole page, which would restyle all of it.
   useEffect(() => {
+    const parts = root.current?.querySelectorAll<HTMLElement>("[data-dim]") ?? [];
     let frame = 0;
+    let shown = "";
     const update = () => {
       frame = 0;
-      const dim = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.9)));
-      root.current?.style.setProperty("--dim", dim.toFixed(3));
+      const dim = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.9))).toFixed(3);
+      if (dim !== shown) {
+        shown = dim;
+        parts.forEach((el) => {
+          el.style.setProperty("--dim", dim);
+          // Fully dark: nothing left to draw.
+          el.toggleAttribute("data-gone", dim === "1.000");
+        });
+      }
       setIsPastHero(window.scrollY > window.innerHeight * 0.85);
     };
     const onScroll = () => {
@@ -69,95 +79,25 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
     };
   }, []);
 
-  // The phone menu closes on Escape, and when the screen gets wide.
-  useEffect(() => {
-    if (!isMenuOpen) return;
-    document.body.style.overflow = "hidden";
-    const wide = window.matchMedia("(min-width: 901px)");
-    const close = () => setIsMenuOpen(false);
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
-    const onWide = (event: MediaQueryListEvent) => event.matches && close();
-    window.addEventListener("keydown", onKey);
-    wide.addEventListener("change", onWide);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-      wide.removeEventListener("change", onWide);
-    };
-  }, [isMenuOpen]);
-
   return (
-    <div
-      ref={root}
-      className={cx(s.root, fontClasses, isMenuOpen && s["menu-open"])}
-    >
-      <div className={s.grain} aria-hidden="true">
-        <svg>
-          <filter id="landing-grain">
-            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#landing-grain)" />
-        </svg>
-      </div>
-
-      <div className={s["hero-photo"]} aria-hidden="true">
+    <div ref={root} className={cx(s.root, fontClasses)}>
+      <div className={s["hero-photo"]} data-dim aria-hidden="true">
         <HeroVideo />
-        <HeroWave />
+        <div className={s.grain} />
+        <div className={s["scroll-shade"]} />
       </div>
-      <div className={s["scroll-shade"]} aria-hidden="true" />
+      <HeroWave className={s.atoms} />
 
-      <div className={s.page}>
-        <div className={s["menu-backdrop"]} aria-hidden="true" onClick={() => setIsMenuOpen(false)} />
-
+      <div className={s.page} data-dim>
         <header className={s.header}>
-          <nav id="site-nav" aria-label="Primary" className={s.nav}>
-            {navLinks.map(({ label, href, motion, delay: d }) => (
-              <a
-                key={href}
-                href={href}
-                className={cx(s.appear, motion)}
-                style={delay(d)}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          <div className={cx(s["header-end"], s.appear, s["appear--scale"])} style={delay("0.34s")}>
-            <Link href="/sign-in" className={cx(s.btn, s["btn-solid"])}>
-              Sign in
-            </Link>
-            <button
-              type="button"
-              className={s.burger}
-              aria-controls="site-nav"
-              aria-expanded={isMenuOpen}
-              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              <span />
-              <span />
-              <span />
-            </button>
-          </div>
-        </header>
-
-        <div className={cx(s["float-bar"], "glass-panel", isPastHero && s["float-on"])} aria-hidden={!isPastHero}>
-          <a href="#top" className={s["float-logo"]} tabIndex={isPastHero ? 0 : -1} aria-label="ATOM, back to top">
-            <Logo className="gap-[0.42em] text-[15px]" />
-          </a>
-          <nav aria-label="Sections" className={s["float-nav"]}>
-            {navLinks.map(({ label, href }) => (
-              <a key={href} href={href} tabIndex={isPastHero ? 0 : -1}>
-                {label}
-              </a>
-            ))}
-          </nav>
-          <Link href="/sign-up" className={cx(s.btn, s["btn-solid"])} tabIndex={isPastHero ? 0 : -1}>
-            Get started
+          <Link
+            href="/sign-in"
+            className={cx(b.btn, b.glass, s["sign-in"], s.appear, s["appear--soft"])}
+            style={delay("0.34s")}
+          >
+            Sign in
           </Link>
-        </div>
+        </header>
 
         <main id="top" className={s.hero}>
           <div className={s["hero-copy"]}>
@@ -173,18 +113,21 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
               </span>
             </h1>
 
+            <p className={cx(s.lede, s.appear, s["appear--soft"])} style={delay("0.7s")}>
+              Tell ATOM what you&apos;re working towards. Its agents do the work while you keep talking.
+            </p>
 
             <div className={s["hero-actions"]}>
               <Link
                 href="/sign-up"
-                className={cx(s.btn, s["btn-solid"], s.appear, s["appear--btn"])}
+                className={cx(b.btn, b.solid, s.appear, s["appear--btn"])}
                 style={delay("0.96s")}
               >
                 Get started
               </Link>
               <Link
                 href={`/sign-in?next=${encodeURIComponent(DEMO_PATH)}`}
-                className={cx(s.btn, s["btn-ghost"], s.appear, s["appear--side"])}
+                className={cx(b.btn, b.glass, s.appear, s["appear--btn"])}
                 style={delay("1.10s")}
               >
                 See it in action
@@ -210,83 +153,23 @@ export function LandingPage({ fontClasses }: { fontClasses: string }) {
       </div>
 
       <LandingSections />
+
+      <div className={cx(s["float-bar"], "glass-panel", isPastHero && s["float-on"])} inert={!isPastHero}>
+        <a href="#top" className={s["float-logo"]} aria-label="ATOM, back to top">
+          <Logo className="gap-[0.42em] text-[15px]" />
+        </a>
+        <nav aria-label="Sections" className={s["float-nav"]}>
+          {navLinks.map(({ label, href }) => (
+            <a key={href} href={href}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <Link href="/sign-up" className={cx(b.btn, b.solid, b.small)}>
+          Get started
+        </Link>
+      </div>
     </div>
-  );
-}
-
-/**
- * The moving background. The still picture shows at once, and the video fades
- * in over it once it can play. The small copies on this website come first;
- * the original link is the last resort, for when they aren't here yet.
- */
-function HeroVideo() {
-  const video = useRef<HTMLVideoElement>(null);
-  const [canMove, setCanMove] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-
-  // Only the picture for people who asked for less motion or to save data.
-  useEffect(() => {
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-      ?.saveData;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || saveData) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- only known in the browser
-    setCanMove(true);
-  }, []);
-
-  // Rest while the tab is hidden.
-  useEffect(() => {
-    if (!canMove) return;
-    // Rest while the tab is hidden, or once the page has scrolled past the video.
-    const onVisibility = () => {
-      const v = video.current;
-      if (!v) return;
-      const isOutOfSight = document.hidden || window.scrollY > window.innerHeight * 1.1;
-      if (isOutOfSight) {
-        if (!v.paused) v.pause();
-      } else if (v.paused) void v.play().catch(() => {});
-    };
-    window.addEventListener("scroll", onVisibility, { passive: true });
-    // If the browser held back autoplay, start on the first click or key press.
-    const onFirstTouch = () => void video.current?.play().catch(() => {});
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pointerdown", onFirstTouch, { once: true });
-    window.addEventListener("keydown", onFirstTouch, { once: true });
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("scroll", onVisibility);
-      window.removeEventListener("pointerdown", onFirstTouch);
-      window.removeEventListener("keydown", onFirstTouch);
-    };
-  }, [canMove]);
-
-  return (
-    <>
-      <div className={s.poster} />
-      {canMove && (
-        <video
-          ref={video}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          className={cx(s.video, isPlaying && s["video-on"])}
-          onCanPlay={() => void video.current?.play().catch(() => {})}
-          onPlaying={() => setIsPlaying(true)}
-        >
-          {/* Phones use the same wide video as computers; CSS fits it to tall screens. */}
-          {/* H.264 first on computers: every browser and graphics card plays it.
-              The original (hero.mp4) is HEVC, which some browsers can't play, so
-              it showed only the still picture. */}
-          {/* 60 pictures a second (the in-between ones filled in), so the motion
-              looks smooth on modern screens. */}
-          <source src="/landing/hero-60.mp4" type='video/mp4; codecs="avc1.64002a"' />
-          <source src="/landing/hero-hq.mp4" type='video/mp4; codecs="avc1.640029"' />
-          <source src="/landing/hero.mp4" type='video/mp4; codecs="hvc1.1.6.L120.90"' />
-          <source src={HERO_VIDEO_FALLBACK} type="video/mp4" />
-        </video>
-      )}
-    </>
   );
 }
 
