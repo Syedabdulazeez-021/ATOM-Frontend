@@ -585,9 +585,9 @@ function startSpace(canvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement, h
         fx.fillStyle = g;
         fx.fillRect(w.x - size, w.y - size, size * 2, size * 2);
       }
-      // 2. A shockwave ring spreading out from the black hole, well past its glow.
-      const ring = R * (1.4 + 4.2 * t ** 0.7);
-      const ringLight = (1 - t) ** 1.5;
+      // 2. A shockwave ring that fades inside the glow. Further out it looked like a stray line.
+      const ring = R * (1.4 + 1.5 * t ** 0.7);
+      const ringLight = (1 - t) ** 3;
       fx.lineWidth = 4;
       fx.strokeStyle = `rgba(0, 0, 0, ${0.4 * ringLight})`;
       fx.beginPath();

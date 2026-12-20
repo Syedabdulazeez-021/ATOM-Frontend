@@ -1,5 +1,5 @@
-/* Light that only shows where atoms have just been moved or popped. Its place,
-   size and strength come from hero-wave.tsx. */
+/* Light that only shows where atoms have just been moved. Its place
+   and strength come from hero-wave.tsx. */
 .light {
   position: absolute;
   top: -340px;

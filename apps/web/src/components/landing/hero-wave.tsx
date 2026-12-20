@@ -17,21 +17,21 @@ import s from "./hero-wave.module.css";
  * decorative, and it never takes pointer events. People who ask for less motion
  * get one still picture.
  *
- * `reactTo="click"` leaves them alone until someone clicks or taps: then those
- * nearby pop outward once, light up and settle back.
+ * `isCalm` is for pages with a form: a few atoms that barely move and take no
+ * notice of the cursor, clicks or scrolling.
  *
  * The space behind is black. A soft light shows only around atoms that are being
- * moved or popped, and fades once they are left alone.
+ * moved, and fades once they are left alone.
  */
-export function HeroWave({ className, reactTo = "move" }: { className?: string; reactTo?: "move" | "click" }) {
+export function HeroWave({ className, isCalm = false }: { className?: string; isCalm?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const light = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const element = canvas.current;
     if (!element || !light.current) return;
-    return startAtoms(element, light.current, reactTo);
-  }, [reactTo]);
+    return startAtoms(element, light.current, isCalm);
+  }, [isCalm]);
 
   return (
     <div aria-hidden="true" className={className}>
@@ -63,11 +63,6 @@ const PUSH = 6200;
 const SPRING = 34;
 const DAMPING = 6.4;
 
-/** How a click feels: how far it reaches, how hard it throws, how long it glows. */
-const POP_REACH = 260;
-const POP = 1500;
-const POP_SECONDS = 0.9;
-
 /** The share of atoms lit on the landing page's first screen. The video there has
     white dots of its own, so the rest come in while scrolling past it. */
 const FIRST_SCREEN = 0.16;
@@ -94,14 +89,16 @@ void main() {
   gl_FragColor = vec4(vec3(0.89, 0.92, 0.98) * light, light);
 }`;
 
-function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "move" | "click") {
+function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, isCalm: boolean) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return;
 
   const lessMotion = prefersLessMotion();
   const isSmall = window.matchMedia("(max-width: 640px)").matches;
-  // About a third fewer on the account pages, where they share the sky with asteroids.
-  const count = reactTo === "click" ? (isSmall ? 620 : 1800) : isSmall ? 950 : 2800;
+  // Calm pages share the sky with asteroids, so a few are enough.
+  const count = isCalm ? (isSmall ? 220 : 600) : isSmall ? 950 : 2800;
+  /** How far atoms sway round their place. */
+  const sway = isCalm ? 0.12 : 1;
   const atoms = createAtoms(count, isSmall);
   const vertices = new Float32Array(count * 4);
 
@@ -113,7 +110,6 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
   let lastScroll = window.scrollY;
   let gather = 0;
   const ring = { x: 0, y: 0, r: 1 };
-  const pop = { x: 0, y: 0, age: POP_SECONDS, isNew: false };
   const pointer = { x: 0, y: 0, strength: 0, isOver: false };
   /** The light around moved atoms: `energy` grows with movement and fades at rest. */
   const glow = { x: 0, y: 0, energy: 0 };
@@ -166,7 +162,7 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
     // Full light on the first screen, calmer behind the words further down.
     const past = clamp(scroll / (height * 0.9));
     const strength = 1 - past * 0.5;
-    const lit = reactTo === "click" ? 2 : FIRST_SCREEN + past * (1.1 - FIRST_SCREEN);
+    const lit = isCalm ? 2 : FIRST_SCREEN + past * (1.1 - FIRST_SCREEN);
 
     // How much the atoms have come together into the ring.
     let target = 0;
@@ -182,21 +178,16 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
 
     if (!pointer.isOver) pointer.strength *= Math.exp(-dt * 5);
     const isPushing = pointer.strength > 0.01;
-    pop.age = pop.isNew ? 0 : pop.age + dt;
-    const isPopping = pop.age < POP_SECONDS;
-    const popLight = isPopping ? (1 - pop.age / POP_SECONDS) ** 2 : 0;
     glow.energy *= Math.exp(-dt * 1.9);
-    if (reactTo === "click" ? isPopping : glow.energy > 0.005) {
-      const isClick = reactTo === "click";
-      const ease = isClick ? 1 : 1 - Math.exp(-dt * 11);
-      glow.x += ((isClick ? pop.x : pointer.x) - glow.x) * ease;
-      glow.y += ((isClick ? pop.y : pointer.y) - glow.y) * ease;
-      const size = isClick ? 0.55 + 0.6 * (1 - popLight) : 1;
-      light.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0) scale(${size})`;
-      light.style.opacity = String(isClick ? popLight : glow.energy);
+    if (glow.energy > 0.005) {
+      const ease = 1 - Math.exp(-dt * 11);
+      glow.x += (pointer.x - glow.x) * ease;
+      glow.y += (pointer.y - glow.y) * ease;
+      light.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0)`;
+      light.style.opacity = String(glow.energy);
     } else light.style.opacity = "0";
     // Scrolling tugs at the atoms; near ones feel it more.
-    const tug = Math.max(-90, Math.min(90, moved)) * 2.2;
+    const tug = isCalm ? 0 : Math.max(-90, Math.min(90, moved)) * 2.2;
     const damping = Math.exp(-DAMPING * dt);
     const tall = height * 1.16;
 
@@ -208,11 +199,11 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
       // Home: a place on a slow wave that covers the whole screen.
       const u = atoms[at + HX];
       const swell = Math.sin(u * 7.5 + time * 0.55 + atoms[at + HY] * 2.4);
-      let hx = u * width * 1.08 - width * 0.04 + Math.sin(time * 0.32 + phase) * 16 * depth;
+      let hx = u * width * 1.08 - width * 0.04 + Math.sin(time * 0.32 + phase) * 16 * depth * sway;
       // Near atoms pass by faster than far ones. They come back in at the other edge.
       let down = atoms[at + HY] * tall - scroll * (0.05 + depth * 0.16);
       down -= Math.floor(down / tall) * tall;
-      let hy = down - height * 0.08 + swell * (16 + depth * 34) + Math.sin(time * 0.7 + phase) * 7;
+      let hy = down - height * 0.08 + (swell * (16 + depth * 34) + Math.sin(time * 0.7 + phase) * 7) * sway;
       let shine = atoms[at + LIGHT] * (0.62 + 0.38 * swell) * strength;
 
       if (pull > 0.001) {
@@ -247,20 +238,6 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
           vy += (dy / distance) * force;
         }
       }
-      if (isPopping) {
-        const dx = hx + ox - pop.x;
-        const dy = hy + oy - pop.y;
-        const distance = Math.hypot(dx, dy) || 1;
-        if (distance < POP_REACH) {
-          const close = 1 - distance / POP_REACH;
-          near = Math.max(near, close * popLight * 1.3);
-          if (pop.isNew) {
-            const throwBy = close * POP * (0.6 + depth * 0.6);
-            vx += (dx / distance) * throwBy;
-            vy += (dy / distance) * throwBy;
-          }
-        }
-      }
       vy -= tug * depth;
       vx = (vx - ox * SPRING * dt) * damping;
       vy = (vy - oy * SPRING * dt) * damping;
@@ -278,8 +255,6 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
       vertices[out + 2] = atoms[at + SIZE] * (1 + near * 0.9);
       vertices[out + 3] = Math.min(1, shine + near * 0.6) * shown;
     }
-
-    pop.isNew = false;
 
     gl!.uniform2f(uSize, width, height);
     gl!.uniform1f(uDensity, density);
@@ -318,11 +293,6 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
     pointer.isOver = true;
     pointer.strength = 1;
   }
-  function onClick(event: PointerEvent) {
-    pop.x = event.clientX;
-    pop.y = event.clientY;
-    pop.isNew = true;
-  }
   const onLeave = () => {
     pointer.isOver = false;
   };
@@ -343,8 +313,7 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);
   const page = document.documentElement;
-  if (reactTo === "click") window.addEventListener("pointerdown", onClick, { passive: true });
-  else window.addEventListener("pointermove", onMove, { passive: true });
+  if (!isCalm) window.addEventListener("pointermove", onMove, { passive: true });
   page.addEventListener("pointerleave", onLeave);
   document.addEventListener("visibilitychange", start);
   canvas.addEventListener("webglcontextlost", onLost);
@@ -354,7 +323,6 @@ function startAtoms(canvas: HTMLCanvasElement, light: HTMLDivElement, reactTo: "
     cancelAnimationFrame(frame);
     sizes.disconnect();
     window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerdown", onClick);
     page.removeEventListener("pointerleave", onLeave);
     document.removeEventListener("visibilitychange", start);
     canvas.removeEventListener("webglcontextlost", onLost);

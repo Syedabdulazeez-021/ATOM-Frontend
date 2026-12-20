@@ -13,7 +13,7 @@ const order = (i: number) => ({ ["--i" as string]: i });
 
 /**
  * The frame every account page shares: the landing page's atoms on black,
- * asteroids and shooting stars, and a softly lit glass card in front. The atoms keep still until someone clicks. Pages slide
+ * asteroids and shooting stars, and a softly lit glass card in front. Pages slide
  * in, each part a moment after the one before.
  */
 export function AuthShell({
@@ -34,7 +34,7 @@ export function AuthShell({
     <main className={cn(s.shell, landingFonts)}>
       <SpaceScene hasStars={false} />
       <div data-space-layer aria-hidden="true">
-        <HeroWave className={s.atoms} reactTo="click" />
+        <HeroWave className={s.atoms} isCalm />
       </div>
       <Link href="/" className={cn(b.btn, b.glass, b.small, s.home)}>
         <ArrowLeft aria-hidden="true" />
